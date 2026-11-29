@@ -370,7 +370,7 @@ async def generate_feedback(task_id: int, user=Depends(get_current_user)):
                 response_mime_type="application/json",
             ),
         )
-        feedback_text = response.text.strip()
+        feedback_text = (response.text or "").strip()
 
         feedback = extract_json_str(feedback_text)
         if not isinstance(feedback, dict) or "error" in feedback:
@@ -579,7 +579,7 @@ Ground every claim in the data above. If overall progress is 0%, focus on a gent
                 response_mime_type="application/json",
             ),
         )
-        feedback_text = response.text.strip()
+        feedback_text = (response.text or "").strip()
         parsed = extract_json_str(feedback_text)
         if not isinstance(parsed, dict) or "error" in parsed:
             print(f"[feedback] unparsable roadmap model output: {feedback_text}")
