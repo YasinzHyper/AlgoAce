@@ -47,6 +47,49 @@ def test_list_roadmaps_requires_an_authorization_header(client):
     assert response.status_code == 422
 
 
+# --- GET /api/roadmap: the path the client uses is answered without a redirect
+
+
+def test_list_roadmaps_without_the_slash_returns_only_the_callers_roadmaps(client, supabase_fake, auth_header):
+    supabase_fake.seed(
+        "roadmaps",
+        [
+            {"user_id": USER_A, "company": "google"},
+            {"user_id": USER_B, "company": "netflix"},
+            {"user_id": USER_A, "company": "amazon"},
+        ],
+    )
+
+    response = client.get("/api/roadmap", headers=auth_header(USER_A), follow_redirects=False)
+
+    assert response.status_code == 200
+    roadmaps = response.json()["roadmaps"]
+    assert sorted(r["company"] for r in roadmaps) == ["amazon", "google"]
+    assert {r["user_id"] for r in roadmaps} == {USER_A}
+
+
+def test_list_roadmaps_without_the_slash_rejects_a_token_the_auth_service_does_not_know(client):
+    response = client.get(
+        "/api/roadmap", headers={"Authorization": "Bearer not-a-real-token"}, follow_redirects=False
+    )
+
+    assert response.status_code == 401
+    assert "invalid JWT" in response.json()["detail"]
+
+
+def test_list_roadmaps_without_the_slash_requires_an_authorization_header(client):
+    response = client.get("/api/roadmap", follow_redirects=False)
+
+    assert response.status_code == 422
+
+
+def test_the_list_path_without_the_slash_is_not_in_the_api_schema(app):
+    paths = app.openapi()["paths"]
+
+    assert "/api/roadmap/" in paths
+    assert "/api/roadmap" not in paths
+
+
 def test_generate_reports_the_tools_error_without_wrapping_it(client, supabase_fake, gemini_fake, auth_header):
     # The roadmap tool turns a failed model call into {"error": ...}, which the
     # handler raises as an HTTPException of its own.

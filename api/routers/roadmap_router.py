@@ -28,6 +28,8 @@ async def get_current_user(authorization: str = Header(...)):
     
 
 @router.get("/")
+# The client asks for /api/roadmap; serve it here instead of redirecting.
+@router.get("", include_in_schema=False)
 async def get_all_roadmaps(user=Depends(get_current_user)):
     """
     Get all roadmaps for the authenticated user
