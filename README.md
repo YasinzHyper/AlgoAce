@@ -117,7 +117,7 @@ AlgoAce/
 cd api
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-cp .env.example .env   # or create .env manually — see api/README.md for vars
+cp .env.example .env   # then fill in the values — see api/README.md
 uvicorn main:app --reload
 ```
 API runs on `http://localhost:8000` (Swagger at `/docs`). Full instructions: [`api/README.md`](api/README.md).
@@ -131,7 +131,7 @@ Apply the migrations in [`api/schema.md`](api/schema.md) to your Supabase projec
 ```bash
 cd client
 npm install
-# create client/.env.local — see client/README.md
+cp .env.example .env.local   # then fill in the values — see client/README.md
 npm run dev
 ```
 App runs on `http://localhost:3000`. Full instructions: [`client/README.md`](client/README.md).

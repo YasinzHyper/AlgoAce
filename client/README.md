@@ -34,13 +34,12 @@ npm --version
 npm install
 ```
 
-2. Create `client/.env.local`:
+2. Create `client/.env.local` from the example and fill in the values:
 ```bash
-NEXT_PUBLIC_SUPABASE_URL=https://<project>.supabase.co
-NEXT_PUBLIC_SUPABASE_ANON_KEY=<anon_key>
-NEXT_PUBLIC_SITE_URL=http://localhost:3000   # used for auth email redirects
-NEXT_PUBLIC_API_URL=http://localhost:8000    # omit to use the default; set to your deployed backend URL in production
+cp .env.example .env.local
 ```
+
+[`.env.example`](.env.example) lists the four settings the client reads, each with a one-line comment. `NEXT_PUBLIC_SUPABASE_ANON_KEY` is the project's anon (public) key; never put the service-role key in the client, because every `NEXT_PUBLIC_` value is sent to the browser. `NEXT_PUBLIC_SITE_URL` is used for auth email redirects. `NEXT_PUBLIC_API_URL` points at the API: `http://localhost:8000` when the line is left out, your deployed backend's URL in production.
 
 3. Run the development server:
 ```bash
