@@ -35,23 +35,13 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-5. Create a `.env` file in the `api/` directory:
+5. Create `api/.env` from the example and fill in the values (`copy .env.example .env` in CMD):
 
 ```bash
-# --- required ---
-SUPABASE_URL=https://<project>.supabase.co
-SUPABASE_KEY=<service-role-or-anon-key>
-GEMINI_API_KEY=<your_gemini_api_key>
-GOOGLE_API_KEY=<your_gemini_api_key>      # CrewAI's LLM wrapper reads this name
-MODEL=gemini-2.5-flash                    # default text model for tools/feedback
-
-# --- optional (AI mock interviewer) ---
-# Override the Gemini Live voice models used by /api/interviews/*/token
-INTERVIEW_LIVE_MODEL_NATIVE=gemini-2.5-flash-native-audio-preview-12-2025
-INTERVIEW_LIVE_MODEL_FAST=gemini-3.1-flash-live-preview
-INTERVIEW_LIVE_MODEL_DEFAULT=native       # native | fast
-INTERVIEW_VOICE_NAME=Orus
+cp .env.example .env
 ```
+
+[`.env.example`](.env.example) lists the settings the API reads, each with a one-line comment. `SUPABASE_URL`, `SUPABASE_KEY`, `GEMINI_API_KEY`, `GOOGLE_API_KEY` (the same value as `GEMINI_API_KEY`) and `MODEL` are required; the others are optional and commented out with their defaults. `SUPABASE_KEY` is the project's service-role (secret) key, not the anon key: the API cannot read its tables with the anon key. Keep it out of the client and out of git.
 
 6. Run the development server:
 ```bash

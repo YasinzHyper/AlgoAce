@@ -14,7 +14,7 @@ pip install -r requirements.txt -r requirements-dev.txt
 uvicorn main:app --reload
 ```
 
-It reads its settings from `api/.env`; [`api/README.md`](api/README.md) lists them. The app does not even import unless `SUPABASE_URL`, `SUPABASE_KEY` and `GEMINI_API_KEY` are all set. `ALLOWED_ORIGINS` (comma-separated) sets the origins CORS allows and defaults to `http://localhost:3000`.
+It reads its settings from `api/.env`: copy [`api/.env.example`](api/.env.example), which lists them, and fill in the values. The app does not even import unless `SUPABASE_URL`, `SUPABASE_KEY` and `GEMINI_API_KEY` are all set. `ALLOWED_ORIGINS` (comma-separated) sets the origins CORS allows and defaults to `http://localhost:3000`.
 
 **Client**, from `client/`:
 
@@ -23,7 +23,7 @@ npm ci
 npm run dev
 ```
 
-It reads `client/.env.local`: `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`, plus `NEXT_PUBLIC_API_URL` (defaults to `http://localhost:8000`) and `NEXT_PUBLIC_SITE_URL` (used for auth email redirects). See [`client/README.md`](client/README.md).
+It reads `client/.env.local`, which you create from [`client/.env.example`](client/.env.example): `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`, plus `NEXT_PUBLIC_API_URL` (defaults to `http://localhost:8000`) and `NEXT_PUBLIC_SITE_URL` (used for auth email redirects). See [`client/README.md`](client/README.md).
 
 ## Checks
 
