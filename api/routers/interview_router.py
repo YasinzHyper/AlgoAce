@@ -9,6 +9,7 @@ from typing import Optional
 import json
 import os
 import pandas as pd
+from services import problem_dataset
 
 router = APIRouter()
 
@@ -73,14 +74,7 @@ _scoring_client = genai.Client(api_key=GEMINI_API_KEY)
 # ---------------------------------------------------------------------------
 # Dataset (problem metadata for prompt-building and the problem panel)
 # ---------------------------------------------------------------------------
-try:
-    _iv_problems_df = pd.read_csv(
-        "dataset/leetcode-problems.csv",
-        usecols=["id", "title", "description", "difficulty", "related_topics", "companies"],
-    ).set_index("id", drop=False)
-except Exception as e:
-    print(f"[interviews] Error loading dataset: {str(e)}")
-    _iv_problems_df = pd.DataFrame()
+_iv_problems_df = problem_dataset.problems_by_id
 
 
 async def get_current_user(authorization: str = Header(...)):

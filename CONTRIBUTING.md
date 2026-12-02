@@ -41,7 +41,7 @@ CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs these on every 
 
 - CI runs the client checks with placeholder values for `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`, and `import main` with placeholder API settings. Neither talks to Supabase or Gemini, so placeholders work locally too.
 - `npm run lint` must not report a warning that `master` does not already report (#33 tracks the existing ones).
-- The tests need no settings and no network: they set placeholders themselves and replace the Supabase and Gemini clients with in-memory fakes. Run them from `api/`, because the routers load the dataset from a path relative to the working directory. [`api/README.md`](api/README.md#running-the-tests) describes the fixtures.
+- The tests need no settings and no network: they set placeholders themselves and replace the Supabase and Gemini clients with in-memory fakes. [`api/README.md`](api/README.md#running-the-tests) describes the fixtures.
 - The migration linter checks what `HEAD` adds under `supabase/migrations/` since a base commit: `origin/master` when it is given none, so fetch first. CI passes `HEAD^1`, the tip of `master` that the pull request is merged onto. It needs only Python and git; its tests need `pytest` from `api/requirements-dev.txt`.
 
 ## Backend conventions (`api/`)

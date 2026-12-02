@@ -6,21 +6,20 @@ from tools import ProblemRecommendationTool
 from crewai import Crew, Task
 import json
 from pydantic import BaseModel
-import pandas as pd
+from services import problem_dataset
 
 router = APIRouter()
 
-# Load the problems dataset
-try:
-    problems_df = pd.read_csv('dataset/leetcode-problems.csv')
-    print("Dataset loaded successfully")
-    print(f"Dataset shape: {problems_df.shape}")
-    print(f"Dataset columns: {problems_df.columns.tolist()}")
-    print(f"First few IDs: {problems_df['id'].head().tolist()}")
-    print(f"ID column type: {problems_df['id'].dtype}")
-except Exception as e:
-    print(f"Error loading dataset: {str(e)}")
-    raise
+# The problems dataset, loaded once for the whole API. The API does not start
+# without it.
+problems_df = problem_dataset.problems_df
+if problems_df.empty:
+    raise RuntimeError("The problem dataset could not be loaded")
+print("Dataset loaded successfully")
+print(f"Dataset shape: {problems_df.shape}")
+print(f"Dataset columns: {problems_df.columns.tolist()}")
+print(f"First few IDs: {problems_df['id'].head().tolist()}")
+print(f"ID column type: {problems_df['id'].dtype}")
 
 class ExplanationRequest(BaseModel):
     problem_id: str

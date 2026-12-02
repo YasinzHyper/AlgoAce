@@ -4,9 +4,6 @@ Placeholder settings are put in place before the app is imported, every
 Supabase and Gemini client the app creates is swapped for an in-memory fake
 before each test, and socket connections to anything but this machine raise.
 No test can reach a real service.
-
-Run pytest from `api/`: the routers load `dataset/leetcode-problems.csv`
-from a path relative to the working directory.
 """
 
 import os
@@ -37,13 +34,6 @@ os.environ.update(
         "OTEL_SDK_DISABLED": "true",
     }
 )
-
-if not Path("dataset/leetcode-problems.csv").is_file():
-    pytest.exit(
-        "Run pytest from api/: the routers load dataset/leetcode-problems.csv "
-        "relative to the working directory.",
-        returncode=4,
-    )
 
 _LOOPBACK_HOSTS = {"127.0.0.1", "::1", "localhost"}
 _real_connect = socket.socket.connect

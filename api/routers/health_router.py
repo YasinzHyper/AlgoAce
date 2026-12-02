@@ -19,9 +19,10 @@ from supabase_client import supabase
 
 router = APIRouter()
 
-# Each router loads its own copy of the LeetCode dataset when it is imported.
-# All but problem_router fall back to an empty frame when that fails, so an
-# app that started can still be missing the dataset.
+# Every router holds the LeetCode dataset that services/problem_dataset.py
+# loads once. That module falls back to empty frames when loading fails, and
+# problem_router then stops the app from starting; each router's frame is
+# checked here all the same.
 _DATASETS = {
     "problems": (problem_router, "problems_df"),
     "analytics": (analytics_router, "_problems_df"),

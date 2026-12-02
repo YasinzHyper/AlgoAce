@@ -5,20 +5,15 @@ from datetime import datetime, timezone
 from typing import Optional
 import random
 import pandas as pd
+from services import problem_dataset
 
 router = APIRouter()
 
 # Points awarded per solved problem when scoring a challenge / leaderboard.
 DIFFICULTY_POINTS = {"Easy": 10, "Medium": 25, "Hard": 50}
 
-try:
-    _ch_problems_df = pd.read_csv(
-        "dataset/leetcode-problems.csv",
-        usecols=["id", "title", "difficulty", "related_topics", "acceptance_rate", "companies"],
-    ).set_index("id", drop=False)
-except Exception as e:
-    print(f"[challenges] Error loading dataset: {str(e)}")
-    _ch_problems_df = pd.DataFrame()
+# The LeetCode dataset by problem id.
+_ch_problems_df = problem_dataset.problems_by_id
 
 
 async def get_current_user(authorization: str = Header(...)):

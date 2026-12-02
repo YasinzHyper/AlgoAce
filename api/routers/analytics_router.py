@@ -3,17 +3,13 @@ from supabase_client import supabase
 from datetime import datetime, timedelta, timezone
 from collections import defaultdict
 import pandas as pd
+from services import problem_dataset
 
 router = APIRouter()
 
-# Load the LeetCode dataset once at startup for joining problem metadata
+# The LeetCode dataset by problem id, for joining problem metadata
 # (title, difficulty, related_topics) onto completion rows.
-try:
-    _problems_df = pd.read_csv("dataset/leetcode-problems.csv")
-    _problems_df = _problems_df.set_index("id", drop=False)
-except Exception as e:
-    print(f"[analytics] Error loading dataset: {str(e)}")
-    _problems_df = pd.DataFrame()
+_problems_df = problem_dataset.problems_by_id
 
 
 async def get_current_user(authorization: str = Header(...)):
