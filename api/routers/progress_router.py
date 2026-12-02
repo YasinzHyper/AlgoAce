@@ -7,6 +7,7 @@ import json
 import pandas as pd
 from datetime import datetime, timezone
 from google.genai import types
+from services import problem_dataset
 
 router = APIRouter()
 client = genai.Client(api_key=GEMINI_API_KEY)
@@ -27,13 +28,7 @@ FEEDBACK_SYSTEM_INSTRUCTION = (
 # Lightweight lookup for a problem's primary topic so we can satisfy the
 # NOT NULL `topic_name` column on `problem_completions` without changing the
 # request contract of the complete endpoint.
-try:
-    _pc_problems_df = pd.read_csv(
-        "dataset/leetcode-problems.csv", usecols=["id", "title", "difficulty", "related_topics"]
-    ).set_index("id")
-except Exception as e:
-    print(f"[progress] Error loading dataset for topic lookup: {str(e)}")
-    _pc_problems_df = pd.DataFrame()
+_pc_problems_df = problem_dataset.problems_by_id
 
 
 def _primary_topic_for(problem_id: int) -> str:

@@ -60,7 +60,7 @@ const { data, loading, error, refresh, ...actions } = useThing(args)
 
 ## 4. The router layer (server)
 
-`api/main.py` mounts seven routers under `/api/*`. Each router is self-contained: it declares its own `get_current_user` dependency, imports the shared `supabase` client, and (where needed) loads `dataset/leetcode-problems.csv` into a module-level pandas DataFrame at import time.
+`api/main.py` mounts seven routers under `/api/*`. Each router is self-contained: it declares its own `get_current_user` dependency, imports the shared `supabase` client, and (where needed) uses the problem dataset that `services/problem_dataset.py` loads into pandas once at import time.
 
 | Prefix | Module | Responsibility |
 |---|---|---|

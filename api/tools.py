@@ -5,10 +5,10 @@ import json
 from google import genai  # Import Google's generative AI library
 from google.genai import types
 from config import GEMINI_API_KEY
-import os
 import math
 import pandas as pd
 from typing import List, Dict, Optional
+from services.problem_dataset import problems_df
 
 client = genai.Client(api_key=GEMINI_API_KEY)
 
@@ -105,9 +105,8 @@ class ProblemRecommendationTool(BaseTool):
 
     def __init__(self):
         super().__init__()
-        # Load the dataset
-        dataset_path = os.path.join(os.path.dirname(__file__), "dataset", "leetcode-problems.csv")
-        self.df = pd.read_csv(dataset_path)
+        # A copy of the shared dataset, since a column is added to it below
+        self.df = problems_df.copy()
         # Precompute normalized topics as a list for each problem
         self.df['normalized_topics'] = self.df['related_topics'].apply(
             lambda x: [self.normalize_topic(t.strip()) for t in x.split(',')] if pd.notnull(x) else []

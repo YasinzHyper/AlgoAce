@@ -53,7 +53,7 @@ The API will be available at `http://localhost:8000`
 
 ## Running the tests
 
-The tests replace the Supabase and Gemini clients with in-memory fakes (`tests/fakes.py`), so they need no `.env`, no real keys and no network. Run them from `api/`, because the routers load the dataset from a path relative to the working directory:
+The tests replace the Supabase and Gemini clients with in-memory fakes (`tests/fakes.py`), so they need no `.env`, no real keys and no network. From `api/`:
 
 ```bash
 pip install -r requirements.txt -r requirements-dev.txt
@@ -117,6 +117,7 @@ api/
 │                            #   routers call the tools directly today)
 │
 ├── services/
+│   ├── problem_dataset.py   # loads the dataset once for every router
 │   └── problem_service.py   # generate_and_save_recommendations():
 │                            #   runs the recommender tool, writes tasks +
 │                            #   bootstraps progress rows for a new roadmap
@@ -158,7 +159,7 @@ The source of truth for the Postgres schema is [`schema.md`](schema.md) — it c
 ## Development notes
 
 - FastAPI + Pydantic v2 for the web layer.
-- `pandas` is a hard dependency — several routers load `dataset/leetcode-problems.csv` at import time and will fail to start without it.
+- `pandas` is a hard dependency — `services/problem_dataset.py` loads `dataset/leetcode-problems.csv` once at import time, and the API will not start without it.
 - Gemini calls that need structured output use `response_mime_type="application/json"` so responses can be parsed deterministically.
 - CrewAI is wired but currently dormant: routers invoke `RoadmapTool` / `ProblemRecommendationTool` directly. The `DSACrew` orchestrator in `agents/crew.py` is scaffolding for the planned multi-agent upgrade.
 - CORS is locked to `http://localhost:3000` in `main.py`; widen it for deployed environments.
