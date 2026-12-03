@@ -1,10 +1,6 @@
-import logging
-
 from tools import ProblemRecommendationTool
 from supabase_client import supabase
 from fastapi import HTTPException
-
-logger = logging.getLogger(__name__)
 
 def generate_recommendations(roadmap_data: list, company: str | None, user_input: dict):
     """Choose problems from the dataset for each week of a roadmap. Saves nothing."""
@@ -77,8 +73,8 @@ def discard_roadmap(roadmap_id: int, user_id: str):
         supabase.table("progress").delete().eq("roadmap_id", roadmap_id).eq("user_id", user_id).execute()
         supabase.table("tasks").delete().eq("roadmap_id", roadmap_id).execute()
         supabase.table("roadmaps").delete().eq("id", roadmap_id).eq("user_id", user_id).execute()
-    except Exception:
-        logger.exception("Could not discard roadmap %s", roadmap_id)
+    except Exception as e:
+        print(f"[roadmap] Could not discard roadmap {roadmap_id}: {e!r}")
 
 def generate_and_save_recommendations(roadmap_id: int, roadmap_data: list, company: str | None, user_input: dict, user_id: str):
     try:

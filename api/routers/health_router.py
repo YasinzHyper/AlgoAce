@@ -5,8 +5,6 @@ stay cheap: `/health` looks only at what this process has in memory, and
 `/health/db` makes one read of at most one id, which it does not return.
 """
 
-import logging
-
 from fastapi import APIRouter
 from fastapi.responses import JSONResponse
 
@@ -18,8 +16,6 @@ from routers import (
     progress_router,
 )
 from supabase_client import supabase
-
-logger = logging.getLogger(__name__)
 
 router = APIRouter()
 
@@ -45,7 +41,7 @@ async def health():
     """200 once the app has started and every router has the problem dataset."""
     missing = [name for name, (module, attr) in _DATASETS.items() if getattr(module, attr).empty]
     if missing:
-        logger.error("Problem dataset not loaded for: %s", ", ".join(missing))
+        print(f"[health] Problem dataset not loaded for: {', '.join(missing)}")
         return _unavailable("problem dataset not loaded")
     return {"status": "ok"}
 
@@ -57,7 +53,7 @@ def health_db():
     """200 when one trivial read through the shared Supabase client succeeds."""
     try:
         supabase.table("roadmaps").select("id").limit(1).execute()
-    except Exception:
-        logger.exception("Database read failed")
+    except Exception as e:
+        print(f"[health] Database read failed: {e!r}")
         return _unavailable("database read failed")
     return {"status": "ok"}

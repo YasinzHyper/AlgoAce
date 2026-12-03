@@ -43,8 +43,6 @@ cp .env.example .env
 
 [`.env.example`](.env.example) lists the settings the API reads, each with a one-line comment. `SUPABASE_URL`, `SUPABASE_KEY`, `GEMINI_API_KEY`, `GOOGLE_API_KEY` (the same value as `GEMINI_API_KEY`) and `MODEL` are required; the others are optional and commented out with their defaults. `SUPABASE_KEY` is the project's service-role (secret) key, not the anon key: the API cannot read its tables with the anon key. Keep it out of the client and out of git.
 
-One optional setting is not in the example yet: `LOG_LEVEL` (`DEBUG`, `INFO`, `WARNING`, `ERROR` or `CRITICAL`; default `INFO`) sets how much the API's own modules log. They write to standard output as `LEVEL module: message`; an unknown value falls back to `INFO` with a warning. Libraries the API uses still log warnings and errors only.
-
 6. Run the development server:
 ```bash
 uvicorn main:app --reload
