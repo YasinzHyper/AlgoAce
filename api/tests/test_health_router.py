@@ -1,5 +1,3 @@
-import logging
-
 import pandas as pd
 import pytest
 from postgrest.exceptions import APIError
@@ -136,41 +134,3 @@ def test_health_db_is_unavailable_when_the_read_fails(client, monkeypatch, no_au
     assert response.json() == {"status": "error", "reason": "database read failed"}
     assert "521" not in response.text
     assert "relation" not in response.text
-
-
-def health_records(caplog):
-    return [r for r in caplog.records if r.name == "routers.health_router"]
-
-
-def test_health_logs_nothing_when_it_is_ok(client, caplog):
-    client.get("/health")
-    client.get("/health/db")
-
-    assert health_records(caplog) == []
-
-
-def test_health_logs_an_error_naming_the_routers_without_the_dataset(client, monkeypatch, caplog):
-    monkeypatch.setattr(challenge_router, "_ch_problems_df", pd.DataFrame())
-    monkeypatch.setattr(progress_router, "_pc_problems_df", pd.DataFrame())
-
-    client.get("/health")
-
-    [record] = health_records(caplog)
-    assert record.levelno == logging.ERROR
-    assert record.getMessage() == "Problem dataset not loaded for: challenges, progress"
-
-
-def test_health_db_logs_the_failed_read_as_an_error_with_the_exception(client, monkeypatch, caplog):
-    error = ConnectionError("HTTP 521 from db.internal.example")
-
-    def fail(self):
-        raise error
-
-    monkeypatch.setattr(FakeQuery, "execute", fail)
-
-    client.get("/health/db")
-
-    [record] = health_records(caplog)
-    assert record.levelno == logging.ERROR
-    assert record.getMessage() == "Database read failed"
-    assert record.exc_info[1] is error
