@@ -6,9 +6,12 @@ loads whatever the working directory is. Nothing may change the frames in
 place: copy one before adding a column to it.
 """
 
+import logging
 from pathlib import Path
 
 import pandas as pd
+
+logger = logging.getLogger(__name__)
 
 DATASET_PATH = Path(__file__).resolve().parent.parent / "dataset" / "leetcode-problems.csv"
 
@@ -17,7 +20,7 @@ try:
     problems_df = pd.read_csv(DATASET_PATH)
     # The same rows indexed by problem id for lookups, keeping `id` as a column.
     problems_by_id = problems_df.set_index("id", drop=False)
-except Exception as e:
-    print(f"[dataset] Error loading dataset: {e}")
+except Exception:
+    logger.exception("Error loading dataset from %s", DATASET_PATH)
     problems_df = pd.DataFrame()
     problems_by_id = pd.DataFrame()
