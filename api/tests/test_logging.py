@@ -163,10 +163,17 @@ def test_the_api_adds_no_output_where_logging_is_already_set_up():
     assert levels == [logging.DEBUG for _ in config.APP_LOGGERS]
 
 
+def _is_virtualenv(path):
+    # Every virtual environment has a pyvenv.cfg at its top, whatever it is called.
+    return (path / "pyvenv.cfg").is_file()
+
+
 def _module_names():
     skip_dirs = {".venv", "__pycache__", "scripts", "tests"}
     for root, dirs, files in os.walk(API_DIR):
-        dirs[:] = [d for d in dirs if d not in skip_dirs and not d.startswith(".")]
+        dirs[:] = [
+            d for d in dirs if d not in skip_dirs and not d.startswith(".") and not _is_virtualenv(Path(root) / d)
+        ]
         for name in files:
             if name.endswith(".py") and name != "start_server.py":
                 relative = (Path(root) / name).relative_to(API_DIR).with_suffix("")
