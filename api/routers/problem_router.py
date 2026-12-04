@@ -1,3 +1,4 @@
+import logging
 from fastapi import APIRouter, Depends, HTTPException, Header
 from supabase_client import supabase
 from models.schema import UserInput
@@ -8,6 +9,8 @@ import json
 from pydantic import BaseModel
 from services import problem_dataset
 
+logger = logging.getLogger(__name__)
+
 router = APIRouter()
 
 # The problems dataset, loaded once for the whole API. The API does not start
@@ -15,11 +18,11 @@ router = APIRouter()
 problems_df = problem_dataset.problems_df
 if problems_df.empty:
     raise RuntimeError("The problem dataset could not be loaded")
-print("Dataset loaded successfully")
-print(f"Dataset shape: {problems_df.shape}")
-print(f"Dataset columns: {problems_df.columns.tolist()}")
-print(f"First few IDs: {problems_df['id'].head().tolist()}")
-print(f"ID column type: {problems_df['id'].dtype}")
+logger.info("Dataset loaded successfully")
+logger.info("Dataset shape: %s", problems_df.shape)
+logger.info("Dataset columns: %s", problems_df.columns.tolist())
+logger.info("First few IDs: %s", problems_df['id'].head().tolist())
+logger.info("ID column type: %s", problems_df['id'].dtype)
 
 class ExplanationRequest(BaseModel):
     problem_id: str

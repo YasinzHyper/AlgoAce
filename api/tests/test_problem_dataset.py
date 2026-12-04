@@ -1,4 +1,5 @@
 import importlib.util
+import logging
 
 import pandas as pd
 import pytest
@@ -51,7 +52,7 @@ def test_the_dataset_loads_whatever_the_working_directory(tmp_path, monkeypatch)
     pd.testing.assert_frame_equal(module.problems_by_id, problem_dataset.problems_by_id)
 
 
-def test_a_dataset_that_cannot_be_read_leaves_empty_frames(monkeypatch, capsys):
+def test_a_dataset_that_cannot_be_read_leaves_empty_frames(monkeypatch, caplog):
     def fail(*args, **kwargs):
         raise FileNotFoundError("no such file")
 
@@ -61,7 +62,11 @@ def test_a_dataset_that_cannot_be_read_leaves_empty_frames(monkeypatch, capsys):
 
     assert module.problems_df.empty
     assert module.problems_by_id.empty
-    assert "Error loading dataset: no such file" in capsys.readouterr().out
+    [record] = [r for r in caplog.records if r.name == "problem_dataset_unreadable"]
+    assert record.levelno == logging.ERROR
+    assert record.getMessage() == f"Error loading dataset from {module.DATASET_PATH}"
+    assert record.exc_info[0] is FileNotFoundError
+    assert str(record.exc_info[1]) == "no such file"
 
 
 def test_the_api_does_not_start_without_the_dataset(monkeypatch):

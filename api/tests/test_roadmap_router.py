@@ -1,4 +1,5 @@
 import json
+import logging
 
 import tools
 from tests.fakes import FakeResponse
@@ -319,7 +320,7 @@ def test_generate_removes_progress_rows_that_were_written_before_the_error(clien
     assert {table: supabase_fake.rows(table) for table in TABLES} == before
 
 
-def test_generate_reports_the_save_error_when_removing_the_roadmap_fails(client, supabase_fake, gemini_fake, auth_header, monkeypatch, capsys):
+def test_generate_reports_the_save_error_when_removing_the_roadmap_fails(client, supabase_fake, gemini_fake, auth_header, monkeypatch, caplog):
     before = seed_other_roadmaps(supabase_fake)
     make_fail(monkeypatch, supabase_fake, "tasks", "insert", RuntimeError("tasks insert failed"))
     make_fail(monkeypatch, supabase_fake, "roadmaps", "delete", RuntimeError("database unavailable"))
@@ -330,4 +331,7 @@ def test_generate_reports_the_save_error_when_removing_the_roadmap_fails(client,
     assert response.json() == {"detail": "Error generating recommendations: tasks insert failed"}
     [new_roadmap] = [r for r in supabase_fake.rows("roadmaps") if r not in before["roadmaps"]]
     assert new_roadmap["user_id"] == USER_A
-    assert f"[roadmap] Could not discard roadmap {new_roadmap['id']}: RuntimeError('database unavailable')" in capsys.readouterr().out
+    [record] = [r for r in caplog.records if r.name == "services.problem_service"]
+    assert record.levelno == logging.ERROR
+    assert record.getMessage() == f"Could not discard roadmap {new_roadmap['id']}"
+    assert repr(record.exc_info[1]) == "RuntimeError('database unavailable')"
