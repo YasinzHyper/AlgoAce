@@ -1,9 +1,12 @@
+import logging
 from fastapi import APIRouter, Depends, HTTPException, Header
 from supabase_client import supabase
 from datetime import datetime, timedelta, timezone
 from collections import defaultdict
 import pandas as pd
 from services import problem_dataset
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter()
 
@@ -459,7 +462,7 @@ async def get_dashboard(user=Depends(get_current_user)):
                 )
                 active_roadmap["last_feedback"] = fb_resp.data[0] if fb_resp.data else None
             except Exception as e:
-                print(f"[dashboard] roadmap_feedback lookup skipped: {str(e)}")
+                logger.warning("Dashboard: roadmap_feedback lookup skipped: %s", e)
                 active_roadmap["last_feedback"] = None
 
             for w in active_roadmap["weeks"]:
@@ -592,7 +595,7 @@ async def get_roadmap_analytics(roadmap_id: int, user=Depends(get_current_user))
             )
             result["last_feedback"] = fb_resp.data[0] if fb_resp.data else None
         except Exception as e:
-            print(f"[analytics] roadmap_feedback lookup skipped: {str(e)}")
+            logger.warning("Roadmap analytics: roadmap_feedback lookup skipped: %s", e)
             result["last_feedback"] = None
 
         return result
