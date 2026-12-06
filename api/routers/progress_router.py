@@ -1,3 +1,4 @@
+import logging
 from fastapi import APIRouter, Depends, HTTPException, Header
 from pydantic import BaseModel
 from supabase_client import supabase
@@ -8,6 +9,8 @@ import pandas as pd
 from datetime import datetime, timezone
 from google.genai import types
 from services import problem_dataset
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter()
 client = genai.Client(api_key=GEMINI_API_KEY)
@@ -132,8 +135,8 @@ def _record_completion_event(
 
         # Recompute cached streak via the DB helper function.
         supabase.rpc("refresh_user_streak", {"p_user_id": user_id}).execute()
-    except Exception as e:
-        print(f"[progress] completion event sync failed (non-fatal): {str(e)}")
+    except Exception:
+        logger.exception("Completion event sync failed; the progress update was kept")
 
 def extract_json_str(feedback:str) -> json:
         try:
@@ -147,16 +150,16 @@ def extract_json_str(feedback:str) -> json:
             else:
                 json_str = feedback.strip()
             # Debug output
-            print(f"Gemini response feedback (cleaned): {json_str}")
+            logger.debug("Model reply after cleaning: %d characters", len(json_str))
             # Parse and return the JSON object directly
             return json.loads(json_str)
         except json.JSONDecodeError as e:
             error_message = {"error": f"Invalid JSON: {str(e)}"}
-            print(error_message)
+            logger.warning("Model reply is not valid JSON: %s", e)
             return error_message
         except Exception as e:
             error_message = {"error": f"Failed to process feedback: {str(e)}"}
-            print(error_message)
+            logger.exception("Could not process the model reply")
             return error_message
 
 async def get_current_user(authorization: str = Header(...)):
@@ -369,7 +372,9 @@ async def generate_feedback(task_id: int, user=Depends(get_current_user)):
 
         feedback = extract_json_str(feedback_text)
         if not isinstance(feedback, dict) or "error" in feedback:
-            print(f"[feedback] unparsable model output, falling back: {feedback_text}")
+            logger.warning(
+                "Task feedback: unparsable model reply (%d characters), using the default texts", len(feedback_text),
+            )
             feedback = {}
         positive = str(feedback.get("positive") or "Good effort on your tasks this week!")
         negative = str(feedback.get("negative") or "Try to complete more of the pending problems before moving on.")
@@ -420,7 +425,7 @@ async def get_roadmap_feedback(roadmap_id: int, user=Depends(get_current_user)):
             )
             return {"feedback": fb_resp.data[0] if fb_resp.data else None}
         except Exception as e:
-            print(f"[feedback] roadmap_feedback lookup skipped: {str(e)}")
+            logger.warning("Roadmap feedback: roadmap_feedback lookup skipped: %s", e)
             return {"feedback": None}
     except HTTPException:
         raise
@@ -485,7 +490,7 @@ async def generate_roadmap_feedback(
                 raise
             except Exception as e:
                 # Table may not exist on older deployments; skip the guard.
-                print(f"[feedback] cooldown check skipped: {str(e)}")
+                logger.warning("Roadmap feedback: cooldown check skipped: %s", e)
 
         tasks_resp = supabase.table("tasks").select("*").eq("roadmap_id", roadmap_id).execute()
         progress_resp = (
@@ -519,7 +524,7 @@ async def generate_roadmap_feedback(
                     f"{'; '.join(imps) or 'none'}."
                 )
         except Exception as e:
-            print(f"[feedback] interview context skipped: {str(e)}")
+            logger.warning("Roadmap feedback: interview context skipped: %s", e)
 
         weeks_summary = [
             f"Week {w['week']}: {w['completed']}/{w['total']} problems ({w['percentage']}%)"
@@ -577,7 +582,9 @@ Ground every claim in the data above. If overall progress is 0%, focus on a gent
         feedback_text = (response.text or "").strip()
         parsed = extract_json_str(feedback_text)
         if not isinstance(parsed, dict) or "error" in parsed:
-            print(f"[feedback] unparsable roadmap model output: {feedback_text}")
+            logger.warning(
+                "Roadmap feedback: unparsable model reply (%d characters), using the default texts", len(feedback_text),
+            )
             parsed = {}
 
         summary = str(parsed.get("summary") or "Progress snapshot generated.")
@@ -615,7 +622,7 @@ Ground every claim in the data above. If overall progress is 0%, focus on a gent
                 persisted = insert_resp.data[0]
         except Exception as e:
             # Table may not exist yet on older DBs; surface the feedback anyway.
-            print(f"[feedback] roadmap_feedback persist skipped: {str(e)}")
+            logger.warning("Roadmap feedback: roadmap_feedback persist skipped: %s", e)
 
         return {
             "message": "Feedback generated successfully",
