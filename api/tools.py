@@ -2,6 +2,7 @@ from crewai.tools import BaseTool
 from crewai_tools import CSVSearchTool
 from supabase import create_client
 import json
+import logging
 from google import genai  # Import Google's generative AI library
 from google.genai import types
 from config import GEMINI_API_KEY
@@ -9,6 +10,8 @@ import math
 import pandas as pd
 from typing import List, Dict, Optional
 from services.problem_dataset import problems_df
+
+logger = logging.getLogger(__name__)
 
 client = genai.Client(api_key=GEMINI_API_KEY)
 
@@ -24,16 +27,16 @@ def extract_json_str(roadmap:str) -> json:
             else:
                 json_str = roadmap.strip()
             # Debug output
-            print(f"Gemini response (cleaned): {json_str}")
+            logger.debug("Roadmap reply after cleaning: %d characters", len(json_str))
             # Parse and return the JSON object directly
             return json.loads(json_str)
         except json.JSONDecodeError as e:
             error_message = {"error": f"Invalid JSON: {str(e)}"}
-            print(error_message)
+            logger.exception("Roadmap reply is not valid JSON")
             return error_message
         except Exception as e:
             error_message = {"error": f"Failed to process roadmap: {str(e)}"}
-            print(error_message)
+            logger.exception("Could not process the roadmap reply")
             return error_message
 
 class RoadmapTool(BaseTool):
@@ -87,11 +90,11 @@ class RoadmapTool(BaseTool):
                 )
             )
             roadmap = response.text.strip()
-            print(f"Gemini response: {roadmap}")  # Debug output
+            logger.debug("Roadmap reply: %d characters", len(roadmap))
             return extract_json_str(roadmap)  # Now returns a dict directly
         except Exception as e:
             error_msg = {"error": f"Failed to generate roadmap: {str(e)}"}
-            print(f"Generated error response: {error_msg}")  # Debug output
+            logger.exception("Roadmap generation failed")
             return error_msg
         
 class ProblemRecommendationTool(BaseTool):

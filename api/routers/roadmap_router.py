@@ -1,4 +1,5 @@
 # routers/roadmap_router.py
+import logging
 from fastapi import APIRouter, Depends, HTTPException, Header
 from supabase_client import supabase
 from models.schema import UserInput
@@ -6,6 +7,8 @@ from agents.crew import DSACrew
 from agents.specialized import RoadmapTool
 from services.problem_service import discard_roadmap, generate_recommendations, save_recommendations
 import json
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter()
 # dsa_crew = DSACrew()
@@ -98,7 +101,11 @@ async def generate_roadmap(user_input: UserInput, user=Depends(get_current_user)
             discard_roadmap(roadmap_id, user.user.id)
             raise HTTPException(status_code=500, detail=f"Error generating recommendations: {str(e)}")
 
-        print(roadmap_json)
+        logger.info(
+            "Roadmap %s generated: %d weeks",
+            roadmap_id,
+            len(roadmap_json["roadmap_data"]),
+        )
         return roadmap_json
     except HTTPException:
         raise
