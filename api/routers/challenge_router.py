@@ -1,3 +1,4 @@
+import logging
 from fastapi import APIRouter, Depends, HTTPException, Header
 from pydantic import BaseModel
 from supabase_client import supabase
@@ -8,6 +9,7 @@ import pandas as pd
 from services import problem_dataset
 
 router = APIRouter()
+logger = logging.getLogger(__name__)
 
 # Points awarded per solved problem when scoring a challenge / leaderboard.
 DIFFICULTY_POINTS = {"Easy": 10, "Medium": 25, "Hard": 50}
@@ -170,8 +172,10 @@ def _mirror_solves_to_completions(user_id: str, challenge: dict, solved_ids: lis
         if rows:
             supabase.table("problem_completions").insert(rows).execute()
         supabase.rpc("refresh_user_streak", {"p_user_id": user_id}).execute()
-    except Exception as e:
-        print(f"[challenges] completion mirror skipped: {str(e)}")
+    except Exception:
+        logger.exception(
+            "Challenges: completion mirror failed; the challenge result was kept",
+        )
 
 
 def _lazy_finalize_expired(user_id: str, rows: list[dict]) -> list[dict]:
@@ -237,7 +241,9 @@ def _lazy_finalize_expired(user_id: str, rows: list[dict]) -> list[dict]:
             _mirror_solves_to_completions(user_id, row, solved_ids)
             out.append(updated)
         except Exception as e:
-            print(f"[challenges] lazy finalise skipped for {row.get('id')}: {str(e)}")
+            logger.warning(
+                "Challenges: lazy finalise skipped for %s: %s", row.get("id"), e,
+            )
             out.append(row)
     return out
 
@@ -316,7 +322,7 @@ async def list_challenges(limit: int = 20, user=Depends(get_current_user)):
             )
         except Exception as e:
             # Table may not exist yet on older deployments.
-            print(f"[challenges] list skipped: {str(e)}")
+            logger.warning("Challenges: list skipped: %s", e)
             return {"challenges": []}
         rows = _lazy_finalize_expired(user.user.id, resp.data or [])
         return {"challenges": [_hydrate_challenge(r) for r in rows]}
@@ -425,7 +431,7 @@ async def get_challenge_stats(user=Depends(get_current_user)):
                 .execute()
             )
         except Exception as e:
-            print(f"[challenges] stats skipped: {str(e)}")
+            logger.warning("Challenges: stats skipped: %s", e)
             return {
                 "completed": 0,
                 "active": 0,
@@ -555,8 +561,8 @@ async def generate_challenge(body: GenerateChallengeRequest, user=Depends(get_cu
 
         try:
             insert_resp = supabase.table("challenges").insert(record).execute()
-        except Exception as e:
-            print(f"[challenges] insert failed (table missing?): {str(e)}")
+        except Exception:
+            logger.exception("Challenges: insert failed (table missing?)")
             raise HTTPException(
                 status_code=503,
                 detail="Challenges table not available. Apply the latest migration in api/schema.md.",
@@ -729,7 +735,7 @@ async def get_leaderboard(
                 "get_leaderboard", {"p_period": period, "p_limit": 500}
             ).execute()
         except Exception as e:
-            print(f"[leaderboard] RPC unavailable: {str(e)}")
+            logger.warning("Leaderboard: RPC unavailable: %s", e)
             return {"period": period, "entries": [], "me": None}
 
         rows = resp.data or []
