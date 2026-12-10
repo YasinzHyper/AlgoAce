@@ -1,3 +1,4 @@
+import logging
 from fastapi import APIRouter, Depends, HTTPException, Header
 from pydantic import BaseModel
 from supabase_client import supabase
@@ -12,6 +13,7 @@ import pandas as pd
 from services import problem_dataset
 
 router = APIRouter()
+logger = logging.getLogger(__name__)
 
 # ---------------------------------------------------------------------------
 # Configuration
@@ -476,7 +478,9 @@ def _lazy_finalize_expired(user_id: str, rows: list[dict]) -> list[dict]:
             )
             out.append(upd.data[0] if upd.data else {**row, "status": "abandoned"})
         except Exception as e:
-            print(f"[interviews] lazy finalise skipped for {row.get('id')}: {str(e)}")
+            logger.warning(
+                "Interviews: lazy finalise skipped for %s: %s", row.get("id"), e,
+            )
             out.append(row)
     return out
 
@@ -530,7 +534,7 @@ async def list_interviews(limit: int = 20, user=Depends(get_current_user)):
                 .execute()
             )
         except Exception as e:
-            print(f"[interviews] list skipped (table missing?): {str(e)}")
+            logger.warning("Interviews: list skipped (table missing?): %s", e)
             return {"interviews": []}
         rows = _lazy_finalize_expired(user.user.id, resp.data or [])
         return {"interviews": rows}
@@ -554,7 +558,7 @@ async def get_interview_stats(user=Depends(get_current_user)):
                 .execute()
             )
         except Exception as e:
-            print(f"[interviews] stats skipped: {str(e)}")
+            logger.warning("Interviews: stats skipped: %s", e)
             return {"completed": 0, "active": 0, "best_score": None, "avg_score": None, "last": None}
         rows = _lazy_finalize_expired(user.user.id, resp.data or [])
         completed = [r for r in rows if r.get("status") == "completed"]
@@ -610,8 +614,8 @@ async def start_interview(body: StartInterviewRequest, user=Depends(get_current_
         }
         try:
             insert_resp = supabase.table("interview_sessions").insert(record).execute()
-        except Exception as e:
-            print(f"[interviews] insert failed (table missing?): {str(e)}")
+        except Exception:
+            logger.exception("Interviews: insert failed (table missing?)")
             raise HTTPException(
                 status_code=503,
                 detail="interview_sessions table not available. Apply the latest migration in api/schema.md.",
@@ -867,8 +871,10 @@ def _mirror_interview_solves(user_id: str, session: dict, rubric_scores: dict) -
         if rows:
             supabase.table("problem_completions").insert(rows).execute()
         supabase.rpc("refresh_user_streak", {"p_user_id": user_id}).execute()
-    except Exception as e:
-        print(f"[interviews] completion mirror skipped: {str(e)}")
+    except Exception:
+        logger.exception(
+            "Interviews: completion mirror failed; the interview result was kept",
+        )
 
 
 @router.post("/{session_id}/complete")
