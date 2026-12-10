@@ -113,7 +113,6 @@ api/
 │   └── user_router.py       #   /api/user        — profile read/update
 │
 ├── agents/                  # CrewAI agent layer (multi-agent orchestration)
-│   ├── base.py              #   Base agent config
 │   ├── specialized.py       #   RoadmapAgent, ProblemRecommenderAgent, …
 │   └── crew.py              #   DSACrew wiring (currently scaffolding —
 │                            #   routers call the tools directly today)

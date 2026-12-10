@@ -7,7 +7,6 @@ import pytest
 import supabase
 from google import genai
 
-import main
 import supabase_client
 import tools
 from routers import interview_router, progress_router, roadmap_router
@@ -16,7 +15,7 @@ from tests.fakes import FakeAuthError
 
 def test_the_app_uses_the_fakes(supabase_fake, gemini_fake):
     assert supabase_client.supabase is supabase_fake
-    assert main.supabase is supabase_fake
+    assert progress_router.supabase is supabase_fake
     assert roadmap_router.supabase is supabase_fake
     assert tools.client is gemini_fake
     assert progress_router.client is gemini_fake
