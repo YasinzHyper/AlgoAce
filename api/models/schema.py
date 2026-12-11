@@ -1,7 +1,6 @@
 # models/schemas.py
 from pydantic import BaseModel
 from typing import Optional, List, Dict
-import json
 
 class UserInput(BaseModel):
     goal: str
