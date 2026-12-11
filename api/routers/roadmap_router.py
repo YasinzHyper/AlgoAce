@@ -3,15 +3,12 @@ import logging
 from fastapi import APIRouter, Depends, HTTPException, Header
 from supabase_client import supabase
 from models.schema import UserInput
-from agents.crew import DSACrew
 from agents.specialized import RoadmapTool
 from services.problem_service import discard_roadmap, generate_recommendations, save_recommendations
-import json
 
 logger = logging.getLogger(__name__)
 
 router = APIRouter()
-# dsa_crew = DSACrew()
 
 async def get_current_user(authorization: str = Header(...)):
     """
@@ -63,7 +60,6 @@ async def get_roadmap(roadmap_id: int, user=Depends(get_current_user)):
 @router.post("/generate")
 async def generate_roadmap(user_input: UserInput, user=Depends(get_current_user)):
     try:
-        # path = dsa_crew.create_learning_path(user_input.dict())
         tool = RoadmapTool()
         roadmap_json = tool._run(user_input.model_dump())
         if "error" in roadmap_json:
@@ -112,12 +108,6 @@ async def generate_roadmap(user_input: UserInput, user=Depends(get_current_user)
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error generating roadmap: {str(e)}")
     
-    # to run the crew:
-    # try:
-    #     result = dsa_crew.create_roadmap(user_input.dict(), user.user.id)
-    #     return {"roadmap": result}
-    # except Exception as e:
-    #     raise HTTPException(status_code=500, detail=f"Error generating roadmap: {str(e)}")
 
 @router.delete("/{roadmap_id}")
 async def delete_roadmap(roadmap_id: int, user=Depends(get_current_user)):
