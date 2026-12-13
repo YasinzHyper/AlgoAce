@@ -121,7 +121,7 @@ async def delete_roadmap(roadmap_id: int, user=Depends(get_current_user)):
             raise HTTPException(status_code=404, detail="Roadmap not found")
         
         # Delete the roadmap
-        delete_response = supabase.table("roadmaps").delete().eq("id", roadmap_id).eq("user_id", user.user.id).execute()
+        supabase.table("roadmaps").delete().eq("id", roadmap_id).eq("user_id", user.user.id).execute()
         return {"message": "Roadmap deleted successfully"}
     except HTTPException:
         raise

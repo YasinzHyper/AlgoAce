@@ -1,0 +1,42 @@
+# Linter settings for the API. Run `python -m ruff check .` from api/; CI does.
+#
+# No rules are selected here, so ruff's default set applies. That set changes
+# between releases, which is why requirements-dev.txt pins one version.
+
+# The oldest Python the README supports.
+target-version = "py311"
+
+# One-off scripts, run by hand.
+extend-exclude = ["scripts"]
+
+[lint.flake8-bugbear]
+# FastAPI reads these calls from a route's signature; they belong in defaults.
+extend-immutable-calls = ["fastapi.Depends", "fastapi.Header"]
+
+# What each file still reported when the linter was added (#28). Remove a code
+# once its findings are fixed, and add none: a file that is not listed here, a
+# new one included, is held to the whole default set.
+[lint.per-file-ignores]
+"agents/crew.py" = ["BLE001", "I001", "RUF010", "TRY002"]
+"agents/example_crew.py" = ["I001"]
+"agents/specialized.py" = ["F821", "I001"]
+"config.py" = ["I001"]
+"main.py" = ["I001"]
+"models/schema.py" = ["I001", "UP006", "UP035", "UP045"]
+"routers/analytics_router.py" = [
+    "BLE001", "FURB162", "FURB192", "I001", "RUF010", "RUF046", "S110", "UP017",
+]
+"routers/challenge_router.py" = [
+    "BLE001", "C401", "FURB162", "I001", "RUF010", "RUF046", "UP017", "UP045",
+]
+"routers/interview_router.py" = ["BLE001", "FURB162", "I001", "RUF010", "RUF046", "UP017", "UP045"]
+"routers/problem_router.py" = [
+    "B006", "BLE001", "F841", "I001", "PIE810", "RUF010", "RUF013", "SIM114",
+]
+"routers/progress_router.py" = ["BLE001", "FURB162", "I001", "RUF010", "S110", "UP017"]
+"routers/roadmap_router.py" = ["BLE001", "I001", "RUF010"]
+"routers/user_router.py" = ["BLE001", "E722", "I001", "RUF010"]
+"services/problem_service.py" = ["BLE001", "I001", "RUF010"]
+"start_server.py" = ["BLE001", "I001", "PLW1508", "RUF010"]
+"supabase_client.py" = ["I001"]
+"tools.py" = ["B023", "I001", "RUF010", "UP006", "UP035", "UP045"]

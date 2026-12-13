@@ -72,6 +72,8 @@ jobs:
           else
             echo "api/tests does not exist yet; skipping pytest."
           fi
+      - name: Lint
+        run: python -m ruff check .
 
   migrations:
     if: github.event_name == 'pull_request'
