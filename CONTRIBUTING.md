@@ -36,12 +36,14 @@ CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs these on every 
 | `client/` | `npm run build` | the production build |
 | `api/` | `python -c "import main"` | the app imports, with every router |
 | `api/` | `python -m pytest -q` | the tests |
+| `api/` | `python -m ruff check .` | ruff, with its default rules |
 | repository root | `python -m pytest -q scripts/tests` | the migration linter's tests |
 | repository root | `python scripts/lint_migrations.py` | the migrations the change adds only add (see "Schema changes") |
 
 - CI runs the client checks with placeholder values for `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`, and `import main` with placeholder API settings. Neither talks to Supabase or Gemini, so placeholders work locally too.
 - `npm run lint` must not report a warning that `master` does not already report (#33 tracks the existing ones).
 - The tests need no settings and no network: they set placeholders themselves and replace the Supabase and Gemini clients with in-memory fakes. [`api/README.md`](api/README.md#running-the-tests) describes the fixtures.
+- `api/ruff.toml` lists, file by file, the rules a file does not pass yet (#28 tracks fixing them). Remove a rule from a file's entry once its findings are fixed, and do not add entries: a new file has to pass the whole set. One rule to know there is `BLE001`: an `except Exception` has to re-raise or log with `logger.exception`, so a fallback that only logs a warning names the exceptions it expects.
 - The migration linter checks what `HEAD` adds under `supabase/migrations/` since a base commit: `origin/master` when it is given none, so fetch first. CI passes `HEAD^1`, the tip of `master` that the pull request is merged onto. It needs only Python and git; its tests need `pytest` from `api/requirements-dev.txt`.
 
 ## Backend conventions (`api/`)

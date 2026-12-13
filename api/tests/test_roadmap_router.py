@@ -335,3 +335,33 @@ def test_generate_reports_the_save_error_when_removing_the_roadmap_fails(client,
     assert record.levelno == logging.ERROR
     assert record.getMessage() == f"Could not discard roadmap {new_roadmap['id']}"
     assert repr(record.exc_info[1]) == "RuntimeError('database unavailable')"
+
+
+# --- DELETE /api/roadmap/{roadmap_id}
+
+
+def test_delete_removes_only_the_roadmap_asked_for(client, supabase_fake, auth_header):
+    roadmap, *others = supabase_fake.seed(
+        "roadmaps",
+        [
+            {"user_id": USER_A, "company": "google"},
+            {"user_id": USER_A, "company": "amazon"},
+            {"user_id": USER_B, "company": "netflix"},
+        ],
+    )
+
+    response = client.delete(f"/api/roadmap/{roadmap['id']}", headers=auth_header(USER_A))
+
+    assert response.status_code == 200
+    assert response.json() == {"message": "Roadmap deleted successfully"}
+    assert supabase_fake.rows("roadmaps") == others
+
+
+def test_delete_is_404_for_another_users_roadmap_and_deletes_nothing(client, supabase_fake, auth_header):
+    roadmaps = supabase_fake.seed("roadmaps", [{"user_id": USER_B, "company": "netflix"}])
+
+    response = client.delete(f"/api/roadmap/{roadmaps[0]['id']}", headers=auth_header(USER_A))
+
+    assert response.status_code == 404
+    assert response.json() == {"detail": "Roadmap not found"}
+    assert supabase_fake.rows("roadmaps") == roadmaps

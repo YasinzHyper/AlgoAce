@@ -64,6 +64,12 @@ python -m pytest -q
 
 `tests/conftest.py` sets placeholder settings before the app is imported, swaps every client for a fake before each test, and makes any connection to an address other than this machine fail. Fixtures for new tests: `client` (a FastAPI `TestClient`), `supabase_fake` (seed rows with `seed()`, read them back with `rows()`), `gemini_fake` (queue model replies in `models.responses`) and `auth_header(user_id)` (an `Authorization` header the fake auth accepts). CI runs the same command on every pull request.
 
+The same install brings in [ruff](https://docs.astral.sh/ruff/), which CI runs as well. Its settings are in `ruff.toml`:
+
+```bash
+python -m ruff check .
+```
+
 ---
 
 ## Note: Prerequisites for Linux / WSL
@@ -143,7 +149,8 @@ api/
 ├── db/                      # Local ChromaDB store (CrewAI CSVSearchTool)
 ├── schema.md                # Canonical SQL schema + every migration applied
 ├── requirements.txt
-└── requirements-dev.txt     # Test dependencies (pytest, httpx)
+├── requirements-dev.txt     # Test and lint dependencies (pytest, httpx, ruff)
+└── ruff.toml                # Linter settings, and what each file still has to fix
 ```
 
 ## How a request works

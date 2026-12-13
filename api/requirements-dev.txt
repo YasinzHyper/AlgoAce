@@ -1,4 +1,6 @@
-# Test dependencies, installed together with requirements.txt:
+# Test and lint dependencies, installed together with requirements.txt:
 #   pip install -r requirements.txt -r requirements-dev.txt
 pytest>=9.2,<10
 httpx>=0.28
+# One exact version: each release can change the default rules and what they find.
+ruff==0.17.6
