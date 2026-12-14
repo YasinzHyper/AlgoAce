@@ -6,7 +6,6 @@ from google.genai import types
 from config import GEMINI_API_KEY
 import math
 import pandas as pd
-from typing import List, Dict, Optional
 from services.problem_dataset import problems_df
 
 logger = logging.getLogger(__name__)
@@ -122,7 +121,7 @@ class ProblemRecommendationTool(BaseTool):
         """Normalize a topic by converting to lowercase and removing trailing 's'."""
         return topic.lower().rstrip('s')
 
-    def _run(self, roadmap_data: List[Dict], company: Optional[str] = None, user_input: Optional[Dict] = None) -> List[Dict]:
+    def _run(self, roadmap_data: list[dict], company: str | None = None, user_input: dict | None = None) -> list[dict]:
         """Generate problem recommendations based on roadmap, company preferences, and user input."""
         # Validate user input
         if user_input is None or 'weekly_hours' not in user_input:
