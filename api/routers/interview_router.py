@@ -6,7 +6,6 @@ from google import genai
 from google.genai import types
 from config import GEMINI_API_KEY, MODEL
 from datetime import datetime, timedelta, timezone
-from typing import Optional
 import json
 import os
 import pandas as pd
@@ -97,7 +96,7 @@ async def get_current_user(authorization: str = Header(...)):
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
-def _problem_detail(problem_id: int, *, include_description: bool = False) -> Optional[dict]:
+def _problem_detail(problem_id: int, *, include_description: bool = False) -> dict | None:
     if _iv_problems_df.empty or problem_id not in _iv_problems_df.index:
         return None
     row = _iv_problems_df.loc[problem_id]
@@ -129,7 +128,7 @@ def _difficulty_label(level: str) -> str:
     )
 
 
-def _resolve_roadmap(user_id: str, roadmap_id: Optional[int]) -> Optional[dict]:
+def _resolve_roadmap(user_id: str, roadmap_id: int | None) -> dict | None:
     """Fetch the requested roadmap, or fall back to the user's most recent."""
     if roadmap_id is not None:
         resp = (
@@ -154,7 +153,7 @@ def _resolve_roadmap(user_id: str, roadmap_id: Optional[int]) -> Optional[dict]:
 
 
 def _build_context_snapshot(
-    *, user_id: str, roadmap: Optional[dict], interview_type: str, difficulty: str
+    *, user_id: str, roadmap: dict | None, interview_type: str, difficulty: str
 ) -> dict:
     """
     Assemble everything the interviewer needs to be context-aware. Reuses
@@ -489,7 +488,7 @@ def _lazy_finalize_expired(user_id: str, rows: list[dict]) -> list[dict]:
 # Request models
 # ---------------------------------------------------------------------------
 class StartInterviewRequest(BaseModel):
-    roadmap_id: Optional[int] = None
+    roadmap_id: int | None = None
     interview_type: str = "technical"  # technical | behavioral | system_design
     difficulty: str = "intermediate"  # beginner | intermediate | advanced
     duration_minutes: int = 30
@@ -497,7 +496,7 @@ class StartInterviewRequest(BaseModel):
 
 
 class TokenRequest(BaseModel):
-    voice_model: Optional[str] = None
+    voice_model: str | None = None
 
 
 class TranscriptTurn(BaseModel):
@@ -512,7 +511,7 @@ class AppendEventsRequest(BaseModel):
 
 class CompleteInterviewRequest(BaseModel):
     abandoned: bool = False
-    notes: Optional[str] = None  # candidate's scratchpad (technical only)
+    notes: str | None = None  # candidate's scratchpad (technical only)
 
 
 # ---------------------------------------------------------------------------
@@ -744,7 +743,7 @@ async def append_events(
         raise HTTPException(status_code=500, detail=f"Error appending transcript: {str(e)}")
 
 
-def _score_transcript(session: dict, notes: Optional[str]) -> dict:
+def _score_transcript(session: dict, notes: str | None) -> dict:
     """
     Grade the interview using a non-live Gemini call with a strict JSON schema
     derived from the rubric for this interview type. Returns

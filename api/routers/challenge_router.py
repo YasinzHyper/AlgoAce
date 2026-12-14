@@ -3,7 +3,6 @@ from fastapi import APIRouter, Depends, HTTPException, Header
 from pydantic import BaseModel
 from supabase_client import supabase
 from datetime import datetime, timezone
-from typing import Optional
 import random
 import pandas as pd
 from services import problem_dataset
@@ -34,7 +33,7 @@ async def get_current_user(authorization: str = Header(...)):
         raise HTTPException(status_code=401, detail=f"Authentication failed: {str(e)}")
 
 
-def _problem_detail(problem_id: int) -> Optional[dict]:
+def _problem_detail(problem_id: int) -> dict | None:
     if _ch_problems_df.empty or problem_id not in _ch_problems_df.index:
         return None
     row = _ch_problems_df.loc[problem_id]
@@ -61,7 +60,7 @@ def _problem_detail(problem_id: int) -> Optional[dict]:
 def _select_problems(
     *,
     focus_topics: list[str],
-    difficulty: Optional[str],
+    difficulty: str | None,
     count: int,
     exclude_ids: set[int],
 ) -> list[int]:
@@ -287,11 +286,11 @@ def _hydrate_challenge(row: dict) -> dict:
 # Request models
 # ---------------------------------------------------------------------------
 class GenerateChallengeRequest(BaseModel):
-    roadmap_id: Optional[int] = None
-    difficulty: Optional[str] = "mixed"  # easy | medium | hard | mixed
+    roadmap_id: int | None = None
+    difficulty: str | None = "mixed"  # easy | medium | hard | mixed
     duration_minutes: int = 30
     problem_count: int = 4
-    focus_topics: Optional[list[str]] = None
+    focus_topics: list[str] | None = None
 
 
 class SolveProblemRequest(BaseModel):
@@ -300,7 +299,7 @@ class SolveProblemRequest(BaseModel):
 
 
 class CompleteChallengeRequest(BaseModel):
-    elapsed_seconds: Optional[int] = None
+    elapsed_seconds: int | None = None
     abandoned: bool = False
 
 
@@ -334,7 +333,7 @@ async def list_challenges(limit: int = 20, user=Depends(get_current_user)):
 
 @router.get("/recommended")
 async def get_recommended_challenge(
-    roadmap_id: Optional[int] = None, user=Depends(get_current_user)
+    roadmap_id: int | None = None, user=Depends(get_current_user)
 ):
     """
     Suggest a challenge configuration (without persisting it) based on the

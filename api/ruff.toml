@@ -22,14 +22,14 @@ extend-immutable-calls = ["fastapi.Depends", "fastapi.Header"]
 "agents/specialized.py" = ["F821", "I001"]
 "config.py" = ["I001"]
 "main.py" = ["I001"]
-"models/schema.py" = ["I001", "UP006", "UP035", "UP045"]
+"models/schema.py" = ["I001"]
 "routers/analytics_router.py" = [
     "BLE001", "FURB162", "FURB192", "I001", "RUF010", "RUF046", "S110", "UP017",
 ]
 "routers/challenge_router.py" = [
-    "BLE001", "C401", "FURB162", "I001", "RUF010", "RUF046", "UP017", "UP045",
+    "BLE001", "C401", "FURB162", "I001", "RUF010", "RUF046", "UP017",
 ]
-"routers/interview_router.py" = ["BLE001", "FURB162", "I001", "RUF010", "RUF046", "UP017", "UP045"]
+"routers/interview_router.py" = ["BLE001", "FURB162", "I001", "RUF010", "RUF046", "UP017"]
 "routers/problem_router.py" = [
     "B006", "BLE001", "F841", "I001", "PIE810", "RUF010", "RUF013", "SIM114",
 ]
@@ -39,4 +39,4 @@ extend-immutable-calls = ["fastapi.Depends", "fastapi.Header"]
 "services/problem_service.py" = ["BLE001", "I001", "RUF010"]
 "start_server.py" = ["BLE001", "I001", "PLW1508", "RUF010"]
 "supabase_client.py" = ["I001"]
-"tools.py" = ["B023", "I001", "RUF010", "UP006", "UP035", "UP045"]
+"tools.py" = ["B023", "I001", "RUF010"]
