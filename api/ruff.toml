@@ -24,16 +24,14 @@ extend-immutable-calls = ["fastapi.Depends", "fastapi.Header"]
 "main.py" = ["I001"]
 "models/schema.py" = ["I001"]
 "routers/analytics_router.py" = [
-    "BLE001", "FURB162", "FURB192", "I001", "RUF010", "RUF046", "S110", "UP017",
+    "BLE001", "FURB162", "FURB192", "I001", "RUF010", "RUF046", "S110",
 ]
-"routers/challenge_router.py" = [
-    "BLE001", "C401", "FURB162", "I001", "RUF010", "RUF046", "UP017",
-]
-"routers/interview_router.py" = ["BLE001", "FURB162", "I001", "RUF010", "RUF046", "UP017"]
+"routers/challenge_router.py" = ["BLE001", "C401", "I001", "RUF010", "RUF046"]
+"routers/interview_router.py" = ["BLE001", "I001", "RUF010", "RUF046", "UP017"]
 "routers/problem_router.py" = [
     "B006", "BLE001", "F841", "I001", "PIE810", "RUF010", "RUF013", "SIM114",
 ]
-"routers/progress_router.py" = ["BLE001", "FURB162", "I001", "RUF010", "S110", "UP017"]
+"routers/progress_router.py" = ["BLE001", "I001", "RUF010", "S110"]
 "routers/roadmap_router.py" = ["BLE001", "I001", "RUF010"]
 "routers/user_router.py" = ["BLE001", "E722", "I001", "RUF010"]
 "services/problem_service.py" = ["BLE001", "I001", "RUF010"]

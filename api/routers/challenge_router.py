@@ -2,7 +2,7 @@ import logging
 from fastapi import APIRouter, Depends, HTTPException, Header
 from pydantic import BaseModel
 from supabase_client import supabase
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 import random
 import pandas as pd
 from services import problem_dataset
@@ -190,7 +190,7 @@ def _lazy_finalize_expired(user_id: str, rows: list[dict]) -> list[dict]:
     """
     if not rows:
         return rows
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     out: list[dict] = []
     for row in rows:
         if row.get("status") != "active":
@@ -199,7 +199,7 @@ def _lazy_finalize_expired(user_id: str, rows: list[dict]) -> list[dict]:
         started_at = row.get("started_at")
         duration_minutes = int(row.get("duration_minutes") or 0)
         try:
-            sa = datetime.fromisoformat(str(started_at).replace("Z", "+00:00"))
+            sa = datetime.fromisoformat(str(started_at))
         except Exception:
             out.append(row)
             continue
@@ -227,7 +227,7 @@ def _lazy_finalize_expired(user_id: str, rows: list[dict]) -> list[dict]:
                         "status": status,
                         "score": result["score"],
                         "completed_at": datetime.fromtimestamp(
-                            completed_at, tz=timezone.utc
+                            completed_at, tz=UTC
                         ).isoformat(),
                     }
                 )
@@ -268,7 +268,7 @@ def _hydrate_challenge(row: dict) -> dict:
     expires_at = None
     if started_at and row.get("duration_minutes"):
         try:
-            sa = datetime.fromisoformat(str(started_at).replace("Z", "+00:00"))
+            sa = datetime.fromisoformat(str(started_at))
             expires_at = sa.timestamp() + int(row["duration_minutes"]) * 60
         except Exception:
             expires_at = None
@@ -344,7 +344,7 @@ async def get_recommended_challenge(
         from routers.analytics_router import _compute_roadmap_progress
 
         user_id = user.user.id
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
 
         if roadmap_id is None:
             rm_resp = (
@@ -487,7 +487,7 @@ async def generate_challenge(body: GenerateChallengeRequest, user=Depends(get_cu
         from routers.analytics_router import _compute_roadmap_progress
 
         user_id = user.user.id
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
 
         problem_count = max(1, min(body.problem_count or 4, 10))
         duration_minutes = max(5, min(body.duration_minutes or 30, 180))
@@ -651,7 +651,7 @@ async def complete_challenge(
     """
     try:
         user_id = user.user.id
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
 
         resp = (
             supabase.table("challenges")
@@ -673,7 +673,7 @@ async def complete_challenge(
         elapsed_seconds = body.elapsed_seconds
         if elapsed_seconds is None:
             try:
-                sa = datetime.fromisoformat(str(challenge["started_at"]).replace("Z", "+00:00"))
+                sa = datetime.fromisoformat(str(challenge["started_at"]))
                 elapsed_seconds = int((now - sa).total_seconds())
             except Exception:
                 elapsed_seconds = duration_minutes * 60

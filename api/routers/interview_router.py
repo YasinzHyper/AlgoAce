@@ -440,7 +440,7 @@ def _hydrate_session(row: dict) -> dict:
     expires_at = None
     if started_at and row.get("duration_minutes"):
         try:
-            sa = datetime.fromisoformat(str(started_at).replace("Z", "+00:00"))
+            sa = datetime.fromisoformat(str(started_at))
             expires_at = sa.timestamp() + int(row["duration_minutes"]) * 60
         except Exception:
             expires_at = None
@@ -459,7 +459,7 @@ def _lazy_finalize_expired(user_id: str, rows: list[dict]) -> list[dict]:
             out.append(row)
             continue
         try:
-            sa = datetime.fromisoformat(str(row.get("started_at")).replace("Z", "+00:00"))
+            sa = datetime.fromisoformat(str(row.get("started_at")))
         except Exception:
             out.append(row)
             continue
