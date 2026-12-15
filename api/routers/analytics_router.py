@@ -1,7 +1,7 @@
 import logging
 from fastapi import APIRouter, Depends, HTTPException, Header
 from supabase_client import supabase
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from collections import defaultdict
 import pandas as pd
 from services import problem_dataset
@@ -51,7 +51,7 @@ def _lookup_problem(problem_id: int) -> dict:
 
 def _start_of_week(d: datetime) -> datetime:
     """Monday 00:00 UTC for the week containing d."""
-    d = d.astimezone(timezone.utc)
+    d = d.astimezone(UTC)
     monday = d - timedelta(days=d.weekday())
     return monday.replace(hour=0, minute=0, second=0, microsecond=0)
 
@@ -66,7 +66,7 @@ async def get_analytics_summary(user=Depends(get_current_user)):
     """
     try:
         user_id = user.user.id
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
 
         # ---- Raw rows ---------------------------------------------------------------
         pc_resp = (
@@ -104,7 +104,7 @@ async def get_analytics_summary(user=Depends(get_current_user)):
         for c in completions:
             meta = _lookup_problem(int(c["problem_id"]))
             try:
-                completed_at = datetime.fromisoformat(str(c["completed_at"]).replace("Z", "+00:00"))
+                completed_at = datetime.fromisoformat(str(c["completed_at"]))
             except Exception:
                 completed_at = now
             enriched.append({
@@ -184,7 +184,7 @@ async def get_analytics_summary(user=Depends(get_current_user)):
             daily_counts[e["completed_at"].date().isoformat()] += 1
         for tc in topic_completions:
             try:
-                d = datetime.fromisoformat(str(tc["completed_at"]).replace("Z", "+00:00")).date().isoformat()
+                d = datetime.fromisoformat(str(tc["completed_at"])).date().isoformat()
                 daily_counts[d] += 1
             except Exception:
                 pass
@@ -308,7 +308,7 @@ def _compute_roadmap_progress(roadmap: dict, tasks: list[dict], progress_entries
     user_input = roadmap.get("user_input") or {}
     total_weeks = user_input.get("weeks") or len(weeks) or 1
     try:
-        created_at = datetime.fromisoformat(str(roadmap.get("created_at")).replace("Z", "+00:00"))
+        created_at = datetime.fromisoformat(str(roadmap.get("created_at")))
     except Exception:
         created_at = now
     elapsed_days = max(0, (now - created_at).days)
@@ -331,7 +331,7 @@ def _compute_roadmap_progress(roadmap: dict, tasks: list[dict], progress_entries
         try:
             deadline_dt = datetime.fromisoformat(str(deadline).replace("Z", "+00:00"))
             if deadline_dt.tzinfo is None:
-                deadline_dt = deadline_dt.replace(tzinfo=timezone.utc)
+                deadline_dt = deadline_dt.replace(tzinfo=UTC)
             days_remaining = (deadline_dt - now).days
         except Exception:
             days_remaining = None
@@ -404,7 +404,7 @@ async def get_dashboard(user=Depends(get_current_user)):
     """
     try:
         user_id = user.user.id
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
 
         summary = await get_analytics_summary(user)
 
@@ -422,7 +422,7 @@ async def get_dashboard(user=Depends(get_current_user)):
                     if dl:
                         d = datetime.fromisoformat(str(dl).replace("Z", "+00:00"))
                         if d.tzinfo is None:
-                            d = d.replace(tzinfo=timezone.utc)
+                            d = d.replace(tzinfo=UTC)
                         if d >= now:
                             return (0, d.timestamp())
                 except Exception:
@@ -430,7 +430,7 @@ async def get_dashboard(user=Depends(get_current_user)):
                 # No / past deadline → sort by recency, after all upcoming deadlines.
                 try:
                     created = datetime.fromisoformat(
-                        str(r.get("created_at")).replace("Z", "+00:00")
+                        str(r.get("created_at"))
                     ).timestamp()
                 except Exception:
                     created = 0
@@ -498,7 +498,7 @@ async def get_all_roadmap_analytics(user=Depends(get_current_user)):
     """
     try:
         user_id = user.user.id
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
 
         roadmaps_resp = (
             supabase.table("roadmaps").select("*").eq("user_id", user_id).execute()
@@ -554,7 +554,7 @@ async def get_roadmap_analytics(roadmap_id: int, user=Depends(get_current_user))
     """
     try:
         user_id = user.user.id
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
 
         roadmap_resp = (
             supabase.table("roadmaps")

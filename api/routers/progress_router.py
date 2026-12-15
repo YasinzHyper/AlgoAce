@@ -6,7 +6,7 @@ from google import genai
 from config import GEMINI_API_KEY
 import json
 import pandas as pd
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from google.genai import types
 from services import problem_dataset
 
@@ -451,7 +451,7 @@ async def generate_roadmap_feedback(
         from routers.analytics_router import _compute_roadmap_progress
 
         user_id = user.user.id
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
 
         roadmap_response = (
             supabase.table("roadmaps").select("*").eq("id", roadmap_id).eq("user_id", user_id).execute()
@@ -474,7 +474,7 @@ async def generate_roadmap_feedback(
                 )
                 if last_resp.data:
                     last_at = datetime.fromisoformat(
-                        str(last_resp.data[0]["generated_at"]).replace("Z", "+00:00")
+                        str(last_resp.data[0]["generated_at"])
                     )
                     elapsed = (now - last_at).total_seconds()
                     if elapsed < ROADMAP_FEEDBACK_COOLDOWN_SECONDS:
