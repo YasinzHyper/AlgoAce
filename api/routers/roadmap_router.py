@@ -1,10 +1,16 @@
 # routers/roadmap_router.py
 import logging
-from fastapi import APIRouter, Depends, HTTPException, Header
+
+from fastapi import APIRouter, Depends, Header, HTTPException
+
 from supabase_client import supabase
-from models.schema import UserInput
 from agents.specialized import RoadmapTool
-from services.problem_service import discard_roadmap, generate_recommendations, save_recommendations
+from models.schema import UserInput
+from services.problem_service import (
+    discard_roadmap,
+    generate_recommendations,
+    save_recommendations,
+)
 
 logger = logging.getLogger(__name__)
 

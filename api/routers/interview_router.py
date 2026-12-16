@@ -1,14 +1,16 @@
+import json
 import logging
-from fastapi import APIRouter, Depends, HTTPException, Header
-from pydantic import BaseModel
-from supabase_client import supabase
+import os
+from datetime import datetime, timedelta, timezone
+
+import pandas as pd
+from fastapi import APIRouter, Depends, Header, HTTPException
 from google import genai
 from google.genai import types
+from pydantic import BaseModel
+
 from config import GEMINI_API_KEY, MODEL
-from datetime import datetime, timedelta, timezone
-import json
-import os
-import pandas as pd
+from supabase_client import supabase
 from services import problem_dataset
 
 router = APIRouter()

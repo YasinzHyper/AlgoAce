@@ -1,16 +1,18 @@
 import os
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
+
 from routers import (
-    roadmap_router,
-    user_router,
-    problem_router,
-    progress_router,
     analytics_router,
     challenge_router,
-    interview_router,
     health_router,
+    interview_router,
+    problem_router,
+    progress_router,
+    roadmap_router,
+    user_router,
 )
 
 app = FastAPI()

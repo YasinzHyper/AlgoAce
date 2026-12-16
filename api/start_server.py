@@ -1,7 +1,9 @@
-import uvicorn
-import sys
 import os
+import sys
+
+import uvicorn
 from dotenv import load_dotenv
+
 
 def check_environment():
     """Check if all required environment variables are set."""

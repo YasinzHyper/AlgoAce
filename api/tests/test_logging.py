@@ -42,6 +42,23 @@ config.configure_logging(config.LOG_LEVEL)
 logging.getLogger("routers.example").info("info after configuring again")
 """
 
+# Imports the app, as uvicorn does, with a dataset that cannot be read.
+UNREADABLE_DATASET = """
+import dotenv
+import pandas
+
+dotenv.load_dotenv = lambda *args, **kwargs: False  # only the environment given
+
+
+def read_csv(path):
+    raise OSError("unreadable dataset")
+
+
+pandas.read_csv = read_csv
+
+import main
+"""
+
 DEBUG_LINES = [
     "DEBUG routers.example: debug from routers.example",
     "DEBUG services.example: debug from services.example",
@@ -60,13 +77,13 @@ ERROR_LINES = [
 ]
 
 
-def start_up(log_level=None):
-    """Run START_UP in a new interpreter; return its output lines and its errors."""
+def run(script, log_level=None):
+    """Run a script from api/ in a new interpreter, with LOG_LEVEL set or unset."""
     env = {key: value for key, value in os.environ.items() if key != "LOG_LEVEL"}
     if log_level is not None:
         env["LOG_LEVEL"] = log_level
-    result = subprocess.run(
-        [sys.executable, "-c", START_UP],
+    return subprocess.run(
+        [sys.executable, "-c", script],
         cwd=API_DIR,
         env=env,
         capture_output=True,
@@ -74,6 +91,11 @@ def start_up(log_level=None):
         timeout=60,
         check=False,
     )
+
+
+def start_up(log_level=None):
+    """Run START_UP in a new interpreter; return its output lines and its errors."""
+    result = run(START_UP, log_level)
     assert result.returncode == 0, result.stderr
     return result.stdout.splitlines(), result.stderr
 
@@ -115,6 +137,19 @@ def test_libraries_still_log_warnings_only_and_not_through_the_api_output():
     assert not [line for line in lines if "library" in line]
     assert "library info" not in errors
     assert "library warning" in errors  # Python's last-resort output, as before
+
+
+def test_a_dataset_that_cannot_be_read_is_logged_through_the_api_output():
+    # The dataset loads while the app is being imported, so this line has its
+    # format and its place only if config was imported before the dataset.
+    result = run(UNREADABLE_DATASET)
+
+    assert result.returncode != 0
+    lines = result.stdout.splitlines()
+    assert lines[0] == f"ERROR services.problem_dataset: Error loading dataset from {problem_dataset.DATASET_PATH}"
+    assert lines[-1] == "OSError: unreadable dataset"
+    assert "Error loading dataset" not in result.stderr
+    assert result.stderr.splitlines()[-1] == "RuntimeError: The problem dataset could not be loaded"
 
 
 @contextlib.contextmanager
