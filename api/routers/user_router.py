@@ -1,5 +1,6 @@
 # routers/user_router.py
 from fastapi import APIRouter, Depends, HTTPException
+
 from supabase_client import supabase
 from models.schema import UserData
 

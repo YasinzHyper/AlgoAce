@@ -1,6 +1,7 @@
 # models/schemas.py
 from pydantic import BaseModel
 
+
 class UserInput(BaseModel):
     goal: str
     deadline: str | None = None

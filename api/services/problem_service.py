@@ -1,8 +1,9 @@
 import logging
 
-from tools import ProblemRecommendationTool
-from supabase_client import supabase
 from fastapi import HTTPException
+
+from supabase_client import supabase
+from tools import ProblemRecommendationTool
 
 logger = logging.getLogger(__name__)
 

@@ -1,6 +1,8 @@
-from crewai import Agent, LLM
-from tools import RoadmapTool
+from crewai import LLM, Agent
+
 from config import GEMINI_API_KEY
+from tools import RoadmapTool
+
 
 class RoadmapAgent(Agent):
     def __init__(self):

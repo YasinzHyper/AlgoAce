@@ -10,6 +10,7 @@ import logging
 from fastapi import APIRouter
 from fastapi.responses import JSONResponse
 
+from supabase_client import supabase
 from routers import (
     analytics_router,
     challenge_router,
@@ -17,7 +18,6 @@ from routers import (
     problem_router,
     progress_router,
 )
-from supabase_client import supabase
 
 logger = logging.getLogger(__name__)
 
