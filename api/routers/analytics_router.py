@@ -240,7 +240,7 @@ async def get_analytics_summary(user=Depends(get_current_user)):
     except HTTPException:
         raise
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Error building analytics: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Error building analytics: {e!s}") from e
 
 
 def _compute_roadmap_progress(roadmap: dict, tasks: list[dict], progress_entries: list[dict], now: datetime) -> dict:
@@ -487,7 +487,7 @@ async def get_dashboard(user=Depends(get_current_user)):
     except HTTPException:
         raise
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Error building dashboard: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Error building dashboard: {e!s}") from e
 
 
 @router.get("/roadmaps")
@@ -545,7 +545,7 @@ async def get_all_roadmap_analytics(user=Depends(get_current_user)):
     except HTTPException:
         raise
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Error building roadmap overview: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Error building roadmap overview: {e!s}") from e
 
 
 @router.get("/roadmap/{roadmap_id}")
@@ -604,4 +604,4 @@ async def get_roadmap_analytics(roadmap_id: int, user=Depends(get_current_user))
     except HTTPException:
         raise
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Error building roadmap analytics: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Error building roadmap analytics: {e!s}") from e

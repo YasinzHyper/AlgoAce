@@ -44,7 +44,7 @@ async def get_all_roadmaps(user=Depends(get_current_user)):
         response = supabase.table("roadmaps").select("*").eq("user_id", user.user.id).execute()
         return {"roadmaps": response.data}
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Error fetching roadmaps: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Error fetching roadmaps: {e!s}") from e
     
 
 @router.get("/{roadmap_id}")
@@ -60,7 +60,7 @@ async def get_roadmap(roadmap_id: int, user=Depends(get_current_user)):
     except HTTPException:
         raise
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Error fetching roadmap: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Error fetching roadmap: {e!s}") from e
 
 
 @router.post("/generate")
@@ -88,7 +88,7 @@ async def generate_roadmap(user_input: UserInput, user=Depends(get_current_user)
                 user_input=user_input.model_dump()
             )
         except Exception as e:
-            raise HTTPException(status_code=500, detail=f"Error generating recommendations: {str(e)}")
+            raise HTTPException(status_code=500, detail=f"Error generating recommendations: {e!s}") from e
         if not problems_per_week:
             raise HTTPException(status_code=500, detail="Error generating recommendations: no problems match the roadmap's topics")
 
@@ -101,7 +101,7 @@ async def generate_roadmap(user_input: UserInput, user=Depends(get_current_user)
             save_recommendations(roadmap_id, problems_per_week, user.user.id)
         except Exception as e:
             discard_roadmap(roadmap_id, user.user.id)
-            raise HTTPException(status_code=500, detail=f"Error generating recommendations: {str(e)}")
+            raise HTTPException(status_code=500, detail=f"Error generating recommendations: {e!s}") from e
 
         logger.info(
             "Roadmap %s generated: %d weeks",
@@ -112,7 +112,7 @@ async def generate_roadmap(user_input: UserInput, user=Depends(get_current_user)
     except HTTPException:
         raise
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Error generating roadmap: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Error generating roadmap: {e!s}") from e
     
 
 @router.delete("/{roadmap_id}")
@@ -132,4 +132,4 @@ async def delete_roadmap(roadmap_id: int, user=Depends(get_current_user)):
     except HTTPException:
         raise
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Error deleting roadmap: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Error deleting roadmap: {e!s}") from e
