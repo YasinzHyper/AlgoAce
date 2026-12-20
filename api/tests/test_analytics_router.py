@@ -68,8 +68,37 @@ def make_feedback_lookup_fail(monkeypatch, supabase_fake, error):
     monkeypatch.setattr(supabase_fake, "table", table)
 
 
+def make_table_fail(monkeypatch, supabase_fake, failing_table, error):
+    """Make every query on `failing_table` raise `error`; nothing else changes."""
+    real_table = supabase_fake.table
+
+    def table(name):
+        query = real_table(name)
+        if name == failing_table:
+
+            def execute():
+                raise error
+
+            query.execute = execute
+        return query
+
+    monkeypatch.setattr(supabase_fake, "table", table)
+
+
 def analytics_records(caplog):
     return [r for r in caplog.records if r.name == "routers.analytics_router"]
+
+
+# --- GET /api/analytics/summary
+
+
+def test_summary_reports_a_failed_query(client, supabase_fake, auth_header, monkeypatch):
+    make_table_fail(monkeypatch, supabase_fake, "problem_completions", RuntimeError("database unavailable"))
+
+    response = client.get("/api/analytics/summary", headers=auth_header(USER_A))
+
+    assert response.status_code == 500
+    assert response.json() == {"detail": "Error building analytics: database unavailable"}
 
 
 # --- GET /api/analytics/dashboard
@@ -121,6 +150,29 @@ def test_dashboard_without_a_roadmap_does_not_look_up_feedback(client, supabase_
     assert analytics_records(caplog) == []
 
 
+def test_dashboard_reports_a_failed_roadmaps_query(client, supabase_fake, auth_header, monkeypatch):
+    seed_roadmap(supabase_fake, USER_A)
+    make_table_fail(monkeypatch, supabase_fake, "roadmaps", RuntimeError("database unavailable"))
+
+    response = client.get("/api/analytics/dashboard", headers=auth_header(USER_A))
+
+    assert response.status_code == 500
+    assert response.json() == {"detail": "Error building dashboard: database unavailable"}
+
+
+# --- GET /api/analytics/roadmaps
+
+
+def test_roadmaps_overview_reports_a_failed_query(client, supabase_fake, auth_header, monkeypatch):
+    seed_roadmap(supabase_fake, USER_A)
+    make_table_fail(monkeypatch, supabase_fake, "roadmaps", RuntimeError("database unavailable"))
+
+    response = client.get("/api/analytics/roadmaps", headers=auth_header(USER_A))
+
+    assert response.status_code == 500
+    assert response.json() == {"detail": "Error building roadmap overview: database unavailable"}
+
+
 # --- GET /api/analytics/roadmap/{roadmap_id}
 
 
@@ -164,3 +216,13 @@ def test_roadmap_analytics_of_another_users_roadmap_is_not_found(client, supabas
     assert response.status_code == 404
     assert response.json() == {"detail": "Roadmap not found or not authorized"}
     assert analytics_records(caplog) == []
+
+
+def test_roadmap_analytics_reports_a_failed_query(client, supabase_fake, auth_header, monkeypatch):
+    roadmap = seed_roadmap(supabase_fake, USER_A)
+    make_table_fail(monkeypatch, supabase_fake, "roadmaps", RuntimeError("database unavailable"))
+
+    response = client.get(f"/api/analytics/roadmap/{roadmap['id']}", headers=auth_header(USER_A))
+
+    assert response.status_code == 500
+    assert response.json() == {"detail": "Error building roadmap analytics: database unavailable"}

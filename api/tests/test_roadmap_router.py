@@ -48,6 +48,15 @@ def test_list_roadmaps_requires_an_authorization_header(client):
     assert response.status_code == 422
 
 
+def test_list_roadmaps_reports_a_failed_query(client, supabase_fake, auth_header, monkeypatch):
+    make_fail(monkeypatch, supabase_fake, "roadmaps", "select", RuntimeError("database unavailable"))
+
+    response = client.get("/api/roadmap/", headers=auth_header(USER_A))
+
+    assert response.status_code == 500
+    assert response.json() == {"detail": "Error fetching roadmaps: database unavailable"}
+
+
 # --- GET /api/roadmap: the path the client uses is answered without a redirect
 
 
@@ -106,6 +115,19 @@ def test_generate_reports_the_tools_error_without_wrapping_it(client, supabase_f
     assert supabase_fake.rows("tasks") == []
 
 
+# --- GET /api/roadmap/{roadmap_id}
+
+
+def test_get_roadmap_reports_a_failed_query(client, supabase_fake, auth_header, monkeypatch):
+    [roadmap] = supabase_fake.seed("roadmaps", [{"user_id": USER_A, "company": "google"}])
+    make_fail(monkeypatch, supabase_fake, "roadmaps", "select", RuntimeError("database unavailable"))
+
+    response = client.get(f"/api/roadmap/{roadmap['id']}", headers=auth_header(USER_A))
+
+    assert response.status_code == 500
+    assert response.json() == {"detail": "Error fetching roadmap: database unavailable"}
+
+
 # --- POST /api/roadmap/generate: a roadmap is saved with its tasks or not at all
 
 GENERATE_BODY = {"goal": "Get ready for interviews at Google", "weekly_hours": 2, "weeks": 2}
@@ -138,7 +160,7 @@ class FailingQuery:
 
 
 def make_fail(monkeypatch, supabase_fake, table, operation, error=None):
-    """Make every `operation` ("insert" or "delete") on `table` fail; nothing else changes."""
+    """Make every `operation` ("select", "insert" or "delete") on `table` fail; nothing else changes."""
     real_table = supabase_fake.table
 
     def table_with_a_failing_operation(name):
@@ -337,6 +359,17 @@ def test_generate_reports_the_save_error_when_removing_the_roadmap_fails(client,
     assert repr(record.exc_info[1]) == "RuntimeError('database unavailable')"
 
 
+def test_generate_saves_nothing_when_saving_the_roadmap_fails(client, supabase_fake, gemini_fake, auth_header, monkeypatch):
+    before = seed_other_roadmaps(supabase_fake)
+    make_fail(monkeypatch, supabase_fake, "roadmaps", "insert", RuntimeError("database unavailable"))
+
+    response = generate(client, gemini_fake, auth_header)
+
+    assert response.status_code == 500
+    assert response.json() == {"detail": "Error generating roadmap: database unavailable"}
+    assert {table: supabase_fake.rows(table) for table in TABLES} == before
+
+
 # --- DELETE /api/roadmap/{roadmap_id}
 
 
@@ -364,4 +397,15 @@ def test_delete_is_404_for_another_users_roadmap_and_deletes_nothing(client, sup
 
     assert response.status_code == 404
     assert response.json() == {"detail": "Roadmap not found"}
+    assert supabase_fake.rows("roadmaps") == roadmaps
+
+
+def test_delete_reports_a_failed_delete_and_keeps_the_roadmap(client, supabase_fake, auth_header, monkeypatch):
+    roadmaps = supabase_fake.seed("roadmaps", [{"user_id": USER_A, "company": "google"}])
+    make_fail(monkeypatch, supabase_fake, "roadmaps", "delete", RuntimeError("database unavailable"))
+
+    response = client.delete(f"/api/roadmap/{roadmaps[0]['id']}", headers=auth_header(USER_A))
+
+    assert response.status_code == 500
+    assert response.json() == {"detail": "Error deleting roadmap: database unavailable"}
     assert supabase_fake.rows("roadmaps") == roadmaps
