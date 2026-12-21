@@ -2,7 +2,8 @@
 
 A 4xx raised inside one of these handlers must reach the client as that 4xx,
 not as a 500 that wraps it. Another user's roadmap answers 404, like a
-missing one, and is left as it was.
+missing one, and is left as it was. A failed query answers 500 and says what
+failed.
 """
 
 USER_A = "00000000-0000-4000-8000-00000000000a"
@@ -10,6 +11,7 @@ USER_B = "00000000-0000-4000-8000-00000000000b"
 MISSING_ID = 999_999
 NOT_FOUND = {"detail": "Roadmap not found or not authorized"}
 NO_WEEK = {"detail": "Task not found for the specified week"}
+DATABASE_ERROR = RuntimeError("database unavailable")
 
 
 def seed_roadmap(supabase_fake, owner, weeks=(1, 2)):
@@ -53,6 +55,16 @@ def test_list_tasks_returns_the_roadmaps_tasks(client, supabase_fake, auth_heade
     assert response.json() == {"tasks": tasks}
 
 
+def test_list_tasks_reports_a_failed_query(client, supabase_fake, auth_header):
+    roadmap, _ = seed_roadmap(supabase_fake, USER_A)
+    supabase_fake.table_errors["tasks"] = DATABASE_ERROR
+
+    response = client.get(f"/api/problems/{roadmap['id']}", headers=auth_header(USER_A))
+
+    assert response.status_code == 500
+    assert response.json() == {"detail": "Error fetching tasks: database unavailable"}
+
+
 # GET /api/problems/{roadmap_id}/week/{week}
 
 
@@ -83,6 +95,16 @@ def test_get_week_returns_that_weeks_task(client, supabase_fake, auth_header):
     assert response.json() == {"task": tasks[1]}
 
 
+def test_get_week_reports_a_failed_query(client, supabase_fake, auth_header):
+    roadmap, _ = seed_roadmap(supabase_fake, USER_A)
+    supabase_fake.table_errors["tasks"] = DATABASE_ERROR
+
+    response = client.get(f"/api/problems/{roadmap['id']}/week/1", headers=auth_header(USER_A))
+
+    assert response.status_code == 500
+    assert response.json() == {"detail": "Error fetching task: database unavailable"}
+
+
 # DELETE /api/problems/{roadmap_id}
 
 
@@ -105,6 +127,17 @@ def test_delete_all_deletes_the_roadmaps_tasks(client, supabase_fake, auth_heade
     assert response.status_code == 200
     assert response.json() == {"message": "All tasks deleted successfully"}
     assert supabase_fake.rows("tasks") == other_tasks
+
+
+def test_delete_all_reports_a_failed_query_and_deletes_nothing(client, supabase_fake, auth_header):
+    roadmap, tasks = seed_roadmap(supabase_fake, USER_A)
+    supabase_fake.table_errors["tasks"] = DATABASE_ERROR
+
+    response = client.delete(f"/api/problems/{roadmap['id']}", headers=auth_header(USER_A))
+
+    assert response.status_code == 500
+    assert response.json() == {"detail": "Error deleting tasks: database unavailable"}
+    assert supabase_fake.rows("tasks") == tasks
 
 
 # DELETE /api/problems/{roadmap_id}/week/{week}
@@ -138,6 +171,17 @@ def test_delete_week_deletes_only_that_week(client, supabase_fake, auth_header):
     assert response.status_code == 200
     assert response.json() == {"message": "Tasks for week 1 deleted successfully"}
     assert supabase_fake.rows("tasks") == [tasks[1]]
+
+
+def test_delete_week_reports_a_failed_query_and_deletes_nothing(client, supabase_fake, auth_header):
+    roadmap, tasks = seed_roadmap(supabase_fake, USER_A)
+    supabase_fake.table_errors["tasks"] = DATABASE_ERROR
+
+    response = client.delete(f"/api/problems/{roadmap['id']}/week/1", headers=auth_header(USER_A))
+
+    assert response.status_code == 500
+    assert response.json() == {"detail": "Error deleting task: database unavailable"}
+    assert supabase_fake.rows("tasks") == tasks
 
 
 # PUT /api/problems/{roadmap_id}/week/{week}
@@ -174,3 +218,14 @@ def test_update_week_replaces_that_weeks_problems(client, supabase_fake, auth_he
     updated = {**tasks[0], **NEW_WEEK}
     assert response.json() == {"task": updated}
     assert supabase_fake.rows("tasks") == [updated, tasks[1]]
+
+
+def test_update_week_reports_a_failed_query_and_changes_nothing(client, supabase_fake, auth_header):
+    roadmap, tasks = seed_roadmap(supabase_fake, USER_A)
+    supabase_fake.table_errors["tasks"] = DATABASE_ERROR
+
+    response = client.put(f"/api/problems/{roadmap['id']}/week/1", json=NEW_WEEK, headers=auth_header(USER_A))
+
+    assert response.status_code == 500
+    assert response.json() == {"detail": "Error updating task: database unavailable"}
+    assert supabase_fake.rows("tasks") == tasks

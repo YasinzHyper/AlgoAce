@@ -325,7 +325,7 @@ async def get_all_problems(roadmap_id: int, user=Depends(get_current_user)):
     except HTTPException:
         raise
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Error fetching tasks: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Error fetching tasks: {e!s}") from e
 
 # Get problems for a specific week in a roadmap
 @router.get("/{roadmap_id}/week/{week}")
@@ -360,7 +360,7 @@ async def get_week_problems(roadmap_id: int, week: int, user=Depends(get_current
     except HTTPException:
         raise
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Error fetching task: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Error fetching task: {e!s}") from e
 
 # Delete all problems for a roadmap
 @router.delete("/{roadmap_id}")
@@ -391,7 +391,7 @@ async def delete_all_problems(roadmap_id: int, user=Depends(get_current_user)):
     except HTTPException:
         raise
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Error deleting tasks: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Error deleting tasks: {e!s}") from e
 
 # Delete problems for a specific week in a roadmap
 @router.delete("/{roadmap_id}/week/{week}")
@@ -426,7 +426,7 @@ async def delete_week_problems(roadmap_id: int, week: int, user=Depends(get_curr
     except HTTPException:
         raise
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Error deleting task: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Error deleting task: {e!s}") from e
 
 # Update problems for a specific week in a roadmap
 @router.put("/{roadmap_id}/week/{week}")
@@ -478,4 +478,4 @@ async def update_week_problems(
     except HTTPException:
         raise
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Error updating task: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Error updating task: {e!s}") from e

@@ -75,6 +75,8 @@ class FakeQuery:
         return self
 
     def execute(self):
+        if self._table in self._db.table_errors:
+            raise self._db.table_errors[self._table]
         rows = self._db.tables.setdefault(self._table, [])
         if self._operation == "insert":
             return FakeResponse(self._db._insert(self._table, self._payload))
@@ -134,10 +136,15 @@ class FakeAuth:
 
 
 class FakeSupabase:
-    """Replaces the shared client from `supabase_client.py` in tests."""
+    """Replaces the shared client from `supabase_client.py` in tests.
+
+    Put an exception in `table_errors[name]` to have every query on that table
+    raise it; `seed` and `rows` still work.
+    """
 
     def __init__(self):
         self.tables = {}
+        self.table_errors = {}
         self.rpc_calls = []
         self.rpc_handlers = {}
         self.auth = FakeAuth()

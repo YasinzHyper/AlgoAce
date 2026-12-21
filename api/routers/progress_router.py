@@ -205,7 +205,7 @@ async def get_progress_by_task(task_id: int, user=Depends(get_current_user)):
     except HTTPException:
         raise
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Error fetching progress: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Error fetching progress: {e!s}") from e
 
 @router.get("/roadmap/{roadmap_id}")
 async def get_progress_by_roadmap(roadmap_id: int, user=Depends(get_current_user)):
@@ -222,7 +222,7 @@ async def get_progress_by_roadmap(roadmap_id: int, user=Depends(get_current_user
     except HTTPException:
         raise
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Error fetching progress: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Error fetching progress: {e!s}") from e
 
 @router.put("/task/{task_id}/complete")
 async def complete_item(task_id: int, item: CompleteItem, user=Depends(get_current_user)):
@@ -284,7 +284,7 @@ async def complete_item(task_id: int, item: CompleteItem, user=Depends(get_curre
     except HTTPException:
         raise
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Error updating progress: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Error updating progress: {e!s}") from e
 
 def _build_task_feedback_prompt(*, roadmap: dict, task: dict, progress: dict) -> str:
     user_input = roadmap.get("user_input") or {}
@@ -432,7 +432,7 @@ async def get_roadmap_feedback(roadmap_id: int, user=Depends(get_current_user)):
     except HTTPException:
         raise
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Error fetching feedback: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Error fetching feedback: {e!s}") from e
 
 
 @router.post("/roadmap/{roadmap_id}/feedback")

@@ -109,6 +109,24 @@ def test_fake_supabase_returns_copies_not_stored_rows(supabase_fake):
     assert supabase_fake.rows("roadmaps")[0]["roadmap_data"] == [{"week": 1}]
 
 
+def test_fake_supabase_fails_only_the_tables_given_an_error(supabase_fake):
+    supabase_fake.seed("roadmaps", [{"user_id": "a"}])
+    supabase_fake.seed("tasks", [{"roadmap_id": 1}])
+    supabase_fake.table_errors["tasks"] = RuntimeError("database unavailable")
+
+    for query in (
+        supabase_fake.table("tasks").select("*"),
+        supabase_fake.table("tasks").insert({"roadmap_id": 1}),
+        supabase_fake.table("tasks").update({"roadmap_id": 2}),
+        supabase_fake.table("tasks").delete(),
+    ):
+        with pytest.raises(RuntimeError, match="database unavailable"):
+            query.execute()
+
+    assert supabase_fake.rows("tasks") == [{"id": 2, "roadmap_id": 1}]
+    assert supabase_fake.table("roadmaps").select("*").execute().data == [{"id": 1, "user_id": "a"}]
+
+
 def test_fake_supabase_records_rpc_calls(supabase_fake):
     supabase_fake.rpc_handlers["get_leaderboard"] = lambda params: [{"rank": 1, "limit": params["p_limit"]}]
 
