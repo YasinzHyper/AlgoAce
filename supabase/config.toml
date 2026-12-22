@@ -2,6 +2,11 @@
 # reaches the production project. Settings left out take the CLI's defaults.
 project_id = "algoace"
 
+# Production runs Postgres 15, so the local database does too: a migration that only a newer
+# major version accepts has to fail here, not in production.
+[db]
+major_version = 15
+
 # There is no seed file.
 [db.seed]
 enabled = false
