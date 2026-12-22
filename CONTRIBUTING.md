@@ -27,7 +27,7 @@ It reads `client/.env.local`, which you create from [`client/.env.example`](clie
 
 ## Checks
 
-CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs these on every pull request and every push to `master`, except the last two, which run on pull requests only. Run the ones for the part you changed before you push.
+CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs these on every pull request and every push to `master`, except the last three, which run on pull requests only. Run the ones for the part you changed before you push.
 
 | From | Command | Checks |
 |---|---|---|
@@ -39,6 +39,7 @@ CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs these on every 
 | `api/` | `python -m ruff check .` | ruff, with its default rules |
 | repository root | `python -m pytest -q scripts/tests` | the migration linter's tests |
 | repository root | `python scripts/lint_migrations.py` | the migrations the change adds only add (see "Schema changes") |
+| repository root | `supabase start`, then `supabase db reset` | the migrations build a local database (needs Docker and the Supabase CLI; CI also runs `scripts/check_schema.sql`) |
 
 - CI runs the client checks with placeholder values for `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`, and `import main` with placeholder API settings. Neither talks to Supabase or Gemini, so placeholders work locally too.
 - `npm run lint` must not report a warning that `master` does not already report (#33 tracks the existing ones).
@@ -77,13 +78,13 @@ CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs these on every 
 
 ## Schema changes
 
-The schema is recorded in [`api/schema.md`](api/schema.md): the base tables, then the later changes in the order they were applied, each under a comment header (`-- Migration: ...` in the recent ones). [`docs/DATABASE.md`](docs/DATABASE.md) describes the tables.
+The schema is defined by the migration files in `supabase/migrations/`, starting from a baseline that reproduces production. [`docs/DATABASE.md`](docs/DATABASE.md) describes the layout and the tables; [`api/schema.md`](api/schema.md) is the older record.
 
 - Changes only add: new tables, columns, indexes and functions, safe to run twice (`CREATE TABLE IF NOT EXISTS`, `ADD COLUMN IF NOT EXISTS`, `CREATE INDEX IF NOT EXISTS`). A new column is nullable or has a default. Dropping, renaming or changing something that exists needs the owner's decision: open an issue first.
-- A new table enables row-level security (`ALTER TABLE public.<name> ENABLE ROW LEVEL SECURITY;`). Every table in production has it on, which `api/schema.md` does not show yet.
+- A new table enables row-level security (`ALTER TABLE public.<name> ENABLE ROW LEVEL SECURITY;`). Every table in production has it on, and so does the baseline.
 - Code that reads a newer table or column catches a failed read and degrades (to `null` or an empty list) instead of answering 500, so the API still works against a database the change has not reached yet.
-- In the pull request, add the SQL at the end of `api/schema.md` under a `-- Migration: ...` header, update `docs/DATABASE.md`, and say that the change needs the SQL applied. Applying it to the production database is a separate step from merging.
-- Issue #16 moves this to migration files under `supabase/migrations/`; this section changes with it. Files added there are checked by `scripts/lint_migrations.py`, which passes only changes that add; until #16 adds the baseline migration, no other migration passes.
+- In the pull request, add the change as a new file under `supabase/migrations/` (`supabase migration new <name>`), update `docs/DATABASE.md`, and say that the change needs the SQL applied. Applying it to the production database is a separate step from merging.
+- Files added under `supabase/migrations/` are checked by `scripts/lint_migrations.py`, which passes only changes that add; the baseline is exempt, and is never applied to production.
 
 ## Branches, commits and pull requests
 

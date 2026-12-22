@@ -1,0 +1,26 @@
+# Supabase CLI settings for local and CI databases (see docs/DATABASE.md). Nothing here
+# reaches the production project. Settings left out take the CLI's defaults.
+project_id = "algoace"
+
+# There is no seed file.
+[db.seed]
+enabled = false
+
+# The app uses the database, auth and the REST API only.
+[studio]
+enabled = false
+
+[local_smtp]
+enabled = false
+
+[storage]
+enabled = false
+
+[realtime]
+enabled = false
+
+[edge_runtime]
+enabled = false
+
+[analytics]
+enabled = false
