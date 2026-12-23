@@ -39,7 +39,7 @@ def main():
     
     try:
         print("Starting server...")
-        port = int(os.getenv("PORT", 8000))
+        port = int(os.getenv("PORT", "8000"))
         uvicorn.run(
             "main:app",
             host="0.0.0.0",
@@ -48,8 +48,8 @@ def main():
             log_level="info"
         )
     except Exception as e:
-        print(f"Error starting server: {str(e)}")
-        sys.exit(1)
+        print(f"Error starting server: {e!s}")
+        raise SystemExit(1) from e
 
 if __name__ == "__main__":
     main() 
