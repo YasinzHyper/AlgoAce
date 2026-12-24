@@ -1,5 +1,7 @@
--- WARNING: This schema is for context only and is not meant to be run.
--- Table order and constraints may not be valid for execution.
+-- NOTE: The schema is now defined by the migration files in supabase/migrations/ (see
+-- docs/DATABASE.md). This file is the older record of the schema and of the changes applied
+-- to it, kept for context: where the two differ, the migration files are right. It is not
+-- meant to be run; table order and constraints may not be valid for execution.
 
 CREATE TABLE public.problem_completions (
   id bigint GENERATED ALWAYS AS IDENTITY NOT NULL,

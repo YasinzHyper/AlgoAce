@@ -33,7 +33,7 @@ There is **no server-side session** in FastAPI — every request is independentl
 | 3 | `client/src/hooks/*` | Before each `fetch`, the hook reads `supabase.auth.getSession()` and sets `Authorization: Bearer <access_token>`. |
 | 4 | `api/routers/*.py → get_current_user()` | Each router declares this FastAPI dependency: it strips `Bearer `, calls `supabase.auth.get_user(token)`, and 401s on failure. The resulting `user.user.id` is used as the row-ownership filter for every query. |
 
-There is no role/permission system beyond "is this row's `user_id` yours?". The leaderboard is the one cross-user surface and it goes through a `SECURITY DEFINER` Postgres function (`get_leaderboard`) so the anon key can read aggregated data without exposing raw rows.
+There is no role/permission system beyond "is this row's `user_id` yours?". The leaderboard is the one cross-user surface. The API reads it through a `SECURITY DEFINER` Postgres function (`get_leaderboard`) that returns aggregated data without exposing raw rows; only `service_role` may execute it.
 
 ---
 

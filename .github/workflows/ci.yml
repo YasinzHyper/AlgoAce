@@ -94,3 +94,22 @@ jobs:
         run: python -m pytest -q scripts/tests
       - name: Lint the migrations this pull request adds
         run: python scripts/lint_migrations.py HEAD^1
+
+  database:
+    # A throwaway local Supabase on the runner, built from supabase/migrations. Production is never touched.
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: supabase/setup-cli@v3
+        with:
+          version: 3.7.0
+      - name: Start a local Supabase
+        run: supabase start
+      - name: Rebuild the database from the migrations
+        run: supabase db reset
+      - name: Check row-level security and function grants
+        run: psql postgresql://postgres:postgres@127.0.0.1:54322/postgres -v ON_ERROR_STOP=1 -f scripts/check_schema.sql
