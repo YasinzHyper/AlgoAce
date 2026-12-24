@@ -16,6 +16,16 @@ auth.users ──┬── public.users (profile: goal, deadline, weekly_hours, 
 
 ---
 
+## Schema and migrations
+
+The schema is defined by the migration files in [`supabase/migrations/`](../supabase/migrations), in the Supabase CLI layout; [`supabase/config.toml`](../supabase/config.toml) holds the settings of the local stack. [`api/schema.md`](../api/schema.md) is the older record and no longer the source of truth.
+
+- **The baseline**, `supabase/migrations/20261121101428_baseline.sql`, creates the public schema as production has it: every table with its defaults, checks, foreign keys and indexes, the two functions, row-level security on every table with no policies, and EXECUTE on the functions for `service_role` only. It is for local and CI databases only. Production already has this schema and the file is never applied there. The comment at its top lists what it had to assume.
+- **A local database:** with Docker running and the [Supabase CLI](https://supabase.com/docs/guides/local-development) installed, `supabase start` from the repository root starts a local stack and applies the migrations, and `supabase db reset` rebuilds the database from them. CI's `database` job does both on every pull request, then runs `scripts/check_schema.sql`.
+- **Adding a migration:** `supabase migration new <name>` creates `supabase/migrations/<timestamp>_<name>.sql`. A migration only adds (new tables, columns, indexes and functions), a new table enables row-level security, and a migration already on `master` is never edited; `scripts/lint_migrations.py` checks this on every pull request (see [`CONTRIBUTING.md`](../CONTRIBUTING.md#schema-changes)). A migration that adds a table also adds its name to `expected` in `scripts/check_schema.sql`, or the `database` job fails. Applying it to production is a separate step from merging.
+
+---
+
 ## Core tables
 
 ### `public.users`
@@ -69,7 +79,7 @@ Voice mock interviews. Key columns:
 Recomputes current + longest streak from the union of distinct active days in `problem_completions` ∪ `topic_completions` and upserts `user_streaks`. Called after every completion insert/delete (roadmap ticks, challenge completion, interview completion, backfill script).
 
 ### `get_leaderboard(p_period text, p_limit int) → table(...)`
-`SECURITY DEFINER` so it can join `auth.users` for display names while remaining callable with the anon key. Aggregates, per user within the period window:
+`SECURITY DEFINER` so it can join `auth.users` for display names. Only `service_role` may execute it, as with `refresh_user_streak`. Aggregates, per user within the period window:
 ```
 points = (distinct problems solved × 25) + Σ challenges.score
 ```
