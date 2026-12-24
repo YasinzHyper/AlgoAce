@@ -47,7 +47,7 @@ const { data, loading, error, refresh, ...actions } = useThing(args)
 
 | Hook | Wraps | Notable behaviour |
 |---|---|---|
-| `use-dashboard.ts` | `GET /api/analytics/dashboard` | Single payload that powers the `/dashboard` overview cards. |
+| `use-dashboard.ts` | `GET /api/analytics/dashboard` | One payload with the `/dashboard` page's totals, active roadmap and next week; the page reads challenge, interview and leaderboard figures through `useChallengeStats()`, `useInterviewStats()` and `useLeaderboard()`. |
 | `use-analytics.ts` | `GET /api/analytics/summary` | Heatmap + topic mastery + difficulty distribution for `/analytics`. |
 | `use-roadmap-progress.ts` | `GET /api/analytics/roadmap/{id}` + `GET/POST /api/progress/roadmap/{id}/feedback` | Drives the **AI Coach** panel. Manages a 5-min regenerate cooldown timer locally. |
 | `use-challenges.ts` | `/api/challenges/*` | `useChallenges()` (list/generate/recommended), `useChallenge(id)` (markSolved/complete with optimistic updates), `useChallengeStats()`. |
@@ -164,6 +164,6 @@ When you need to find "where does X live?", follow the hook → router → table
 ## 8. Conventions worth knowing
 
 - **Backward-compatible migrations only.** Every schema change in `api/schema.md` is additive and guarded with `IF NOT EXISTS` / `ADD COLUMN IF NOT EXISTS`. Routers that depend on newer tables wrap reads in try/except and degrade to `null` so a partially-migrated DB doesn't 500.
-- **Server-authoritative timers.** Challenge and interview rows store `started_at` + `duration_minutes`; the API returns a derived `expires_at_epoch` and the client counts down against that. List endpoints lazily flip stale `active` rows to `abandoned`.
+- **Server-authoritative timers.** Challenge and interview rows store `started_at` + `duration_minutes`; the API returns a derived `expires_at_epoch` and the client counts down against that. The list, stats and single-row reads finalise `active` rows whose time is up: a challenge with at least one solved problem is scored and marked `completed`, one with none `abandoned`; an interview session is marked `abandoned` ten minutes after its time is up.
 - **Completion mirroring.** The legacy `progress.completed` JSON is still written (UI checkboxes read it), but every solve is *also* inserted into `problem_completions` / `topic_completions` so analytics, streaks, challenges and interviews share one source of truth. `scripts/backfill_completions.py` exists to migrate historical data.
 - **No secrets in the browser.** The only Google credential the client ever holds is a short-lived, single-use Live token whose config is pinned server-side.
