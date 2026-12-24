@@ -111,7 +111,7 @@ The interactive Swagger UI at `/docs` is generated from the FastAPI app and is a
 - `422` — a request without the `Authorization` header, which the routes declare required, or with a parameter or body that fails validation.
 - `429` — `POST /api/progress/roadmap/{roadmap_id}/feedback` when the roadmap's latest saved feedback is less than five minutes old; `detail` is `{message, retry_after_seconds}`.
 - `500` — wrapped exception; `detail` contains the message. Gemini failures surface here.
-- `503` — `GET /health` and `GET /health/db` as described above, and `POST /api/interviews/start` when the session cannot be saved.
+- `503` — `GET /health` and `GET /health/db` as described above, `POST /api/challenges/generate` when no problem can be selected (the dataset is not loaded, or the caller has solved every problem in it) or the challenge cannot be saved, and `POST /api/interviews/start` when the session cannot be saved.
 
 ## Checking this document
 
