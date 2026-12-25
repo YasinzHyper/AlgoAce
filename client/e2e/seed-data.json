@@ -1,0 +1,28 @@
+{
+  "user": {
+    "email": "e2e-user@algoace.test",
+    "password": "e2e-local-only"
+  },
+  "roadmap": {
+    "goal": "Get ready for backend interviews",
+    "weekly_hours": 10,
+    "current_knowledge": { "Arrays": "Intermediate" },
+    "deadline_in_days": 14,
+    "weeks": [
+      {
+        "week": 1,
+        "DSA": { "Arrays": "Intermediate", "Stack": "Basic" },
+        "Other": { "Operating Systems": "Basic" },
+        "problems": [1, 20, 121],
+        "solved": [1]
+      },
+      {
+        "week": 2,
+        "DSA": { "Strings": "Intermediate", "Graphs": "Basic" },
+        "Other": {},
+        "problems": [3, 15, 200],
+        "solved": []
+      }
+    ]
+  }
+}

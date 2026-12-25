@@ -37,6 +37,7 @@ CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs these on every 
 | `api/` | `python -c "import main"` | the app imports, with every router |
 | `api/` | `python -m pytest -q` | the tests |
 | `api/` | `python -m ruff check .` | ruff, with its default rules |
+| `client/` | `npm run test:e2e` | the end-to-end suite against a local Supabase (CI job `e2e`; see "End-to-end tests") |
 | repository root | `python -m pytest -q scripts/tests` | the migration linter's tests |
 | repository root | `python scripts/lint_migrations.py` | the migrations the change adds only add (see "Schema changes") |
 | repository root | `supabase start`, then `supabase db reset` | the migrations build a local database (needs Docker and the Supabase CLI; CI also runs `scripts/check_schema.sql`) |
@@ -46,6 +47,21 @@ CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs these on every 
 - The tests need no settings and no network: they set placeholders themselves and replace the Supabase and Gemini clients with in-memory fakes. [`api/README.md`](api/README.md#running-the-tests) describes the fixtures.
 - `api/ruff.toml` lists, file by file, the rules a file does not pass yet (#28 tracks fixing them). Remove a rule from a file's entry once its findings are fixed, and do not add entries: a new file has to pass the whole set. One rule to know there is `BLE001`: an `except Exception` has to re-raise or log with `logger.exception`, so a fallback that only logs a warning names the exceptions it expects.
 - The migration linter checks what `HEAD` adds under `supabase/migrations/` since a base commit: `origin/master` when it is given none, so fetch first. CI passes `HEAD^1`, the tip of `master` that the pull request is merged onto. It needs only Python and git; its tests need `pytest` from `api/requirements-dev.txt`.
+
+## End-to-end tests
+
+The Playwright tests in `client/e2e/` drive the app in a browser the way a user does: the client, the API and a database together. `npm run test:e2e`, from `client/`, runs [`client/e2e/run.sh`](client/e2e/run.sh), which:
+
+1. starts a local Supabase with the CLI (`supabase start`, which builds the schema from `supabase/migrations/`), unless one is already running;
+2. runs [`client/e2e/seed.mjs`](client/e2e/seed.mjs), which creates the test user through the local auth admin API and gives it one roadmap with a task and a progress row per week, from [`client/e2e/seed-data.json`](client/e2e/seed-data.json). It deletes and recreates that user each time, and refuses a Supabase that is not on `localhost` or `127.0.0.1`;
+3. builds the client (`npm run build`) against the local Supabase and an API on `http://127.0.0.1:8000`;
+4. runs `npx playwright test`. [`client/playwright.config.ts`](client/playwright.config.ts) starts the API (with the local stack's service-role key, since row-level security leaves the anon key nothing to read) and `next start` on `http://localhost:3000`, and stops both at the end.
+
+- It needs Docker, the Supabase CLI, the API's Python dependencies and a Playwright browser (`npx playwright install chromium`). The API is started with `python`; set `E2E_PYTHON` to use another interpreter, for example `.venv/bin/python`, relative to `api/`. After a change to the migrations, run `supabase db reset` before the suite.
+- Arguments go to Playwright: `npm run test:e2e -- --headed`, `npm run test:e2e -- e2e/smoke.spec.ts`. The report is written to `client/playwright-report/` (`npx playwright show-report`) and failure screenshots and traces to `client/test-results/`. CI uploads both as the `playwright-report` artifact.
+- The suite calls no external service. The page may reach `localhost` and `127.0.0.1` only (`client/e2e/fixtures.ts` aborts every other request), the API gets a placeholder Gemini key, and no test walks a flow that calls a model.
+- The test user's email and password in `seed-data.json` are throwaway values for the local database; they exist nowhere else.
+- Tests import `test` and `expect` from `client/e2e/fixtures.ts`, and find elements by role, label and visible text, so the application code needs no test ids.
 
 ## Backend conventions (`api/`)
 
