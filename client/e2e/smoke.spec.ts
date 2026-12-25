@@ -16,8 +16,9 @@ test("the test user signs in and sees the seeded roadmap on the dashboard", asyn
   const solved = seededRoadmap.weeks.reduce((sum, week) => sum + week.solved.length, 0)
   await expect(page.getByText(`${solved}/${total} problems`)).toBeVisible()
 
+  // The stat cards fade in; `animations: "disabled"` finishes that before the picture is taken.
   await testInfo.attach("dashboard", {
-    body: await page.screenshot({ fullPage: true }),
+    body: await page.screenshot({ fullPage: true, animations: "disabled" }),
     contentType: "image/png",
   })
 })
