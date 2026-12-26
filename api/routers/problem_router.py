@@ -1,11 +1,12 @@
 import json
 import logging
+from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, Header, HTTPException
+from fastapi import APIRouter, Depends, Header, HTTPException, Query
 from pydantic import BaseModel
 
 from supabase_client import supabase
-from services import problem_dataset
+from services import problem_catalog, problem_dataset
 
 logger = logging.getLogger(__name__)
 
@@ -40,6 +41,52 @@ async def get_current_user(authorization: str = Header(...)):
         return user
     except Exception as e:
         raise HTTPException(status_code=401, detail=f"Authentication failed: {str(e)}")
+
+# The problem catalog: search the dataset, or read one problem from it. These
+# routes are declared before the /{roadmap_id} routes below, which would
+# otherwise take "catalog" for a roadmap id.
+@router.get("/catalog", response_model=problem_catalog.ProblemPage)
+async def search_problem_catalog(
+    q: Annotated[str | None, Query(max_length=100)] = None,
+    include_description: bool = False,
+    difficulty: Literal["easy", "medium", "hard"] | None = None,
+    topic: Annotated[str | None, Query(max_length=60)] = None,
+    company: Annotated[str | None, Query(max_length=60)] = None,
+    ids: Annotated[list[int] | None, Query(max_length=100)] = None,
+    limit: Annotated[int, Query(ge=1, le=100)] = 20,
+    offset: Annotated[int, Query(ge=0)] = 0,
+    user=Depends(get_current_user),
+):
+    """
+    Search the problem dataset: one page of the problems that pass every filter given.
+
+    `q` matches part of the title (and of the description with
+    `include_description=true`); `difficulty` keeps that difficulty; `topic`
+    and `company` must equal one of the problem's topics or companies; case is
+    ignored. `ids` (repeat the parameter, at most 100) keeps only those
+    problems, in that order. Returns `{problems, total, limit, offset}`, where
+    `total` counts every match.
+    """
+    return problem_catalog.catalog.search(
+        text=q,
+        include_description=include_description,
+        difficulty=difficulty,
+        topic=topic,
+        company=company,
+        ids=ids,
+        limit=limit,
+        offset=offset,
+    )
+
+@router.get("/catalog/{problem_id}", response_model=problem_catalog.ProblemResponse)
+async def get_catalog_problem(problem_id: int, user=Depends(get_current_user)):
+    """
+    Every field the dataset has for one problem: `{problem}`, or 404 when there is no such problem.
+    """
+    problem = problem_catalog.catalog.get(problem_id)
+    if problem is None:
+        raise HTTPException(status_code=404, detail="Problem not found")
+    return {"problem": problem}
 
 # Create a separate router for explanation
 explanation_router = APIRouter()
