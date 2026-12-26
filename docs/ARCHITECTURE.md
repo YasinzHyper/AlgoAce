@@ -93,6 +93,7 @@ See §6.
 `dataset/leetcode-problems.csv` is the canonical problem catalogue. It's loaded once per process into pandas and used to:
 - select problems by topic/difficulty/company for roadmap weeks, challenges, and interview questions;
 - hydrate `problem_id` → `{title, difficulty, related_topics, companies, acceptance_rate, url}` for API responses;
+- serve searches and single problems to the client through `GET /api/problems/catalog` (`services/problem_catalog.py`, built from the same frame once at import);
 - join `related_topics` onto `problem_completions` to compute per-user **topic mastery** and strong/weak topic lists.
 
 ---

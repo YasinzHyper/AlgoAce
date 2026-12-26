@@ -62,7 +62,7 @@ The Playwright tests in `client/e2e/` drive the app in a browser the way a user 
 - The suite calls no external service. The page may reach `localhost` and `127.0.0.1` only (`client/e2e/fixtures.ts` aborts every other request), the API gets a placeholder Gemini key, and no test walks a flow that calls a model.
 - The test user's email and password in `seed-data.json` are throwaway values for the local database; they exist nowhere else.
 - Tests import `test` and `expect` from `client/e2e/fixtures.ts`, and find elements by role, label and visible text, so the application code needs no test ids. `signIn(page)` signs the test user in, and `attachScreenshots(page, testInfo, name)` adds full-page screenshots of the page at desktop width and at phone width (390 px) to the report.
-- The suite walks signing in, the dashboard's roadmap card, the roadmap list, a roadmap's page and one of its weeks, the problems list and a problem page, marking a problem complete (and unmarking it again, so tests do not depend on their order), and the analytics page.
+- The suite walks signing in, the dashboard's roadmap card, the roadmap list, a roadmap's page and one of its weeks, the problems list and a problem page, marking a problem complete (and unmarking it again, so tests do not depend on their order), and the analytics page. It also calls the problem catalog routes (`GET /api/problems/catalog`) directly, with the token the signed-in client sends, since no page uses them yet.
 
 ## Backend conventions (`api/`)
 
