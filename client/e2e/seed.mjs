@@ -1,6 +1,9 @@
 // Puts the end-to-end test data into a local Supabase: the test user, created through the
 // auth admin API, and one roadmap with a task and a progress row for each week, written the
 // way the API writes them when it generates a roadmap (api/services/problem_service.py).
+// Each solved problem also gets the completion row the API records when a problem is marked
+// complete (_record_completion_event in api/routers/progress_router.py), and the cached streak
+// is refreshed the same way, so the analytics have something to show.
 // Run by e2e/run.sh, which passes the local stack's URL and service-role key. It refuses any
 // Supabase that is not on this machine.
 import { readFileSync } from "node:fs"
@@ -94,4 +97,32 @@ await call(
   }),
 )
 
-console.log(`Seeded the test user with roadmap ${roadmap.id}: ${tasks.length} weeks with a task and a progress row each`)
+// The API files a completion under the problem's first related topic, or "General" when the
+// dataset has none (_primary_topic_for in api/routers/progress_router.py). The client's copy of
+// the dataset carries the same related_topics.
+const dataset = JSON.parse(readFileSync(new URL("../public/leetcode-problems-dataset.json", import.meta.url), "utf8"))
+const primaryTopic = (problemId) => {
+  const topics = dataset.find((p) => p.id === problemId)?.related_topics ?? ""
+  return topics.split(",")[0].trim() || "General"
+}
+
+const completions = tasks.flatMap((task) =>
+  plan.weeks
+    .find((w) => w.week === task.week)
+    .solved.map((problemId) => ({
+      user_id: user.id,
+      roadmap_id: roadmap.id,
+      task_id: task.id,
+      problem_id: problemId,
+      topic_name: primaryTopic(problemId),
+    })),
+)
+if (completions.length > 0) {
+  await call("POST", "/rest/v1/problem_completions", completions)
+}
+await call("POST", "/rest/v1/rpc/refresh_user_streak", { p_user_id: user.id })
+
+console.log(
+  `Seeded the test user with roadmap ${roadmap.id}: ${tasks.length} weeks with a task and a progress row each, ` +
+    `${completions.length} solved problem(s)`,
+)

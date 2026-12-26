@@ -53,7 +53,7 @@ CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs these on every 
 The Playwright tests in `client/e2e/` drive the app in a browser the way a user does: the client, the API and a database together. `npm run test:e2e`, from `client/`, runs [`client/e2e/run.sh`](client/e2e/run.sh), which:
 
 1. starts a local Supabase with the CLI (`supabase start`, which builds the schema from `supabase/migrations/`), unless one is already running;
-2. runs [`client/e2e/seed.mjs`](client/e2e/seed.mjs), which creates the test user through the local auth admin API and gives it one roadmap with a task and a progress row per week, from [`client/e2e/seed-data.json`](client/e2e/seed-data.json). It deletes and recreates that user each time, and refuses a Supabase that is not on `localhost` or `127.0.0.1`;
+2. runs [`client/e2e/seed.mjs`](client/e2e/seed.mjs), which creates the test user through the local auth admin API and gives it one roadmap with a task and a progress row per week, from [`client/e2e/seed-data.json`](client/e2e/seed-data.json), plus a completion row for each problem it has solved (the analytics count those) and its streak. It deletes and recreates that user each time, and refuses a Supabase that is not on `localhost` or `127.0.0.1`;
 3. builds the client (`npm run build`) against the local Supabase and an API on `http://127.0.0.1:8000`;
 4. runs `npx playwright test`. [`client/playwright.config.ts`](client/playwright.config.ts) starts the API (with the local stack's service-role key, since row-level security leaves the anon key nothing to read) and `next start` on `http://localhost:3000`, and stops both at the end.
 
@@ -61,7 +61,8 @@ The Playwright tests in `client/e2e/` drive the app in a browser the way a user 
 - Arguments go to Playwright: `npm run test:e2e -- --headed`, `npm run test:e2e -- e2e/smoke.spec.ts`. The report is written to `client/playwright-report/` (`npx playwright show-report`) and failure screenshots and traces to `client/test-results/`. CI uploads both as the `playwright-report` artifact.
 - The suite calls no external service. The page may reach `localhost` and `127.0.0.1` only (`client/e2e/fixtures.ts` aborts every other request), the API gets a placeholder Gemini key, and no test walks a flow that calls a model.
 - The test user's email and password in `seed-data.json` are throwaway values for the local database; they exist nowhere else.
-- Tests import `test` and `expect` from `client/e2e/fixtures.ts`, and find elements by role, label and visible text, so the application code needs no test ids.
+- Tests import `test` and `expect` from `client/e2e/fixtures.ts`, and find elements by role, label and visible text, so the application code needs no test ids. `signIn(page)` signs the test user in, and `attachScreenshots(page, testInfo, name)` adds full-page screenshots of the page at desktop width and at phone width (390 px) to the report.
+- The suite walks signing in, the dashboard's roadmap card, the roadmap list, a roadmap's page and one of its weeks, the problems list and a problem page, marking a problem complete (and unmarking it again, so tests do not depend on their order), and the analytics page.
 
 ## Backend conventions (`api/`)
 
