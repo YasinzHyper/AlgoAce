@@ -63,9 +63,21 @@ const PHONE_VIEWPORT = { width: 390, height: 844 }
 
 // Attaches two full-page screenshots of the page as it is now to the report, `<name>-desktop`
 // and `<name>-phone`, then puts the desktop viewport back. `animations: "disabled"` finishes
-// fade-ins and stops looping animations before each picture is taken.
-export async function attachScreenshots(page: Page, testInfo: TestInfo, name: string) {
+// CSS fade-ins and stops looping animations before each picture is taken. It cannot stop an
+// animation run in JavaScript, such as a Recharts chart drawing itself (1.5 s, and again when
+// the viewport changes size), so for a page with charts pass `settleMs` and each picture
+// waits that long first. Nothing is asserted after that wait: it only lets the pictures show
+// the finished charts.
+export async function attachScreenshots(
+  page: Page,
+  testInfo: TestInfo,
+  name: string,
+  { settleMs = 0 }: { settleMs?: number } = {},
+) {
   const desktopViewport = page.viewportSize()
+  if (settleMs > 0) {
+    await page.waitForTimeout(settleMs)
+  }
   await testInfo.attach(`${name}-desktop`, {
     body: await page.screenshot({ fullPage: true, animations: "disabled" }),
     contentType: "image/png",
@@ -76,6 +88,9 @@ export async function attachScreenshots(page: Page, testInfo: TestInfo, name: st
   await page.evaluate(
     () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
   )
+  if (settleMs > 0) {
+    await page.waitForTimeout(settleMs)
+  }
   await testInfo.attach(`${name}-phone`, {
     body: await page.screenshot({ fullPage: true, animations: "disabled" }),
     contentType: "image/png",

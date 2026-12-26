@@ -19,5 +19,6 @@ test("the analytics page shows the seeded solved problems", async ({ page }, tes
   for (const id of solvedIds) {
     await expect(page.getByRole("link", { name: problemTitle(id), exact: true })).toBeVisible()
   }
-  await attachScreenshots(page, testInfo, "analytics")
+  // The progress chart draws itself in 1.5 s; let it finish before each picture.
+  await attachScreenshots(page, testInfo, "analytics", { settleMs: 2_000 })
 })
