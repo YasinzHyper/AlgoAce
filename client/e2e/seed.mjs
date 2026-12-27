@@ -4,6 +4,8 @@
 // Each solved problem also gets the completion row the API records when a problem is marked
 // complete (_record_completion_event in api/routers/progress_router.py), and the cached streak
 // is refreshed the same way, so the analytics have something to show.
+// It also creates a second user with no data, for the challenge test: completing a challenge
+// records its solves, and the other tests count the first user's solves.
 // Run by e2e/run.sh, which passes the local stack's URL and service-role key. It refuses any
 // Supabase that is not on this machine.
 import { readFileSync } from "node:fs"
@@ -38,18 +40,19 @@ async function call(method, path, body) {
   return text ? JSON.parse(text) : null
 }
 
-// Start without the test user, so that the script can run again on a stack that is still up.
-// Deleting the user deletes its roadmaps, tasks and progress rows too (ON DELETE CASCADE).
+// Start without the test users, so that the script can run again on a stack that is still up.
+// Deleting a user deletes its roadmaps, tasks, progress rows, completions and challenges too
+// (ON DELETE CASCADE).
+const seededEmails = new Set([seed.user.email, seed.challengeUser.email])
 const { users } = await call("GET", "/auth/v1/admin/users?per_page=1000")
-for (const existing of users.filter((u) => u.email === seed.user.email)) {
+for (const existing of users.filter((u) => seededEmails.has(u.email))) {
   await call("DELETE", `/auth/v1/admin/users/${existing.id}`)
 }
 
-const user = await call("POST", "/auth/v1/admin/users", {
-  email: seed.user.email,
-  password: seed.user.password,
-  email_confirm: true,
-})
+const createUser = ({ email, password }) =>
+  call("POST", "/auth/v1/admin/users", { email, password, email_confirm: true })
+const user = await createUser(seed.user)
+await createUser(seed.challengeUser)
 
 const plan = seed.roadmap
 const deadline = new Date(Date.now() + plan.deadline_in_days * 24 * 60 * 60 * 1000)
@@ -124,5 +127,5 @@ await call("POST", "/rest/v1/rpc/refresh_user_streak", { p_user_id: user.id })
 
 console.log(
   `Seeded the test user with roadmap ${roadmap.id}: ${tasks.length} weeks with a task and a progress row each, ` +
-    `${completions.length} solved problem(s)`,
+    `${completions.length} solved problem(s); and the challenge test's user, with no data`,
 )

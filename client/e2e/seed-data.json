@@ -3,6 +3,10 @@
     "email": "e2e-user@algoace.test",
     "password": "e2e-local-only"
   },
+  "challengeUser": {
+    "email": "e2e-challenger@algoace.test",
+    "password": "e2e-local-only"
+  },
   "roadmap": {
     "goal": "Get ready for backend interviews",
     "weekly_hours": 10,

@@ -1,4 +1,4 @@
-import { expect, seededRoadmap, test, testUser } from "./fixtures"
+import { attachScreenshots, expect, seededRoadmap, test, testUser } from "./fixtures"
 
 test("the test user signs in and sees the seeded roadmap on the dashboard", async ({ page }, testInfo) => {
   await page.goto("/login")
@@ -16,9 +16,7 @@ test("the test user signs in and sees the seeded roadmap on the dashboard", asyn
   const solved = seededRoadmap.weeks.reduce((sum, week) => sum + week.solved.length, 0)
   await expect(page.getByText(`${solved}/${total} problems`)).toBeVisible()
 
-  // The stat cards fade in; `animations: "disabled"` finishes that before the picture is taken.
-  await testInfo.attach("dashboard", {
-    body: await page.screenshot({ fullPage: true, animations: "disabled" }),
-    contentType: "image/png",
-  })
+  // The stat cards fade in, which `animations: "disabled"` finishes, and the 12-week trend chart
+  // draws itself in 1.5 s; let it finish before each picture.
+  await attachScreenshots(page, testInfo, "dashboard", { settleMs: 2_000 })
 })
