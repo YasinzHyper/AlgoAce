@@ -16,9 +16,10 @@ interface SeededWeek {
   solved: number[]
 }
 
-// The test user and the roadmap that e2e/seed.mjs gives it. Throwaway values for a local
-// database only.
+// The test user and the roadmap that e2e/seed.mjs gives it, and the user the challenge test
+// signs in as, which the seed gives no data. Throwaway values for a local database only.
 export const testUser = seed.user
+export const challengeUser = seed.challengeUser
 export const seededRoadmap: Omit<typeof seed.roadmap, "weeks"> & { weeks: SeededWeek[] } = seed.roadmap
 
 // A problem's title as the pages show it, from the dataset the client serves.
@@ -49,11 +50,12 @@ export const test = base.extend({
   },
 })
 
-// Signs the test user in through the login page. Signing in lands on the home page.
-export async function signIn(page: Page) {
+// Signs a user in through the login page: the test user unless another is given. Signing in
+// lands on the home page.
+export async function signIn(page: Page, user: typeof testUser = testUser) {
   await page.goto("/login")
-  await page.getByLabel("Email", { exact: true }).fill(testUser.email)
-  await page.getByLabel("Password", { exact: true }).fill(testUser.password)
+  await page.getByLabel("Email", { exact: true }).fill(user.email)
+  await page.getByLabel("Password", { exact: true }).fill(user.password)
   await page.getByRole("button", { name: "Sign in" }).click()
   await page.waitForURL((url) => url.pathname === "/")
 }
