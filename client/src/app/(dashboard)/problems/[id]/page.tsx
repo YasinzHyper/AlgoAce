@@ -186,6 +186,9 @@ function ProblemDetailPageContent({ params }: PageProps) {
     })
     setExplanationLoading(true)
     try {
+      const { data: sessionData } = await supabase.auth.getSession()
+      if (!sessionData.session) throw new Error('Not authenticated')
+      const token = sessionData.session.access_token
       // Ensure problem.id is a string for the URL
       const problemId = String(problem.id)
       const url = `${API_BASE}/api/problems/explain?problem_id=${encodeURIComponent(problemId)}`
@@ -193,6 +196,7 @@ function ProblemDetailPageContent({ params }: PageProps) {
       const response = await fetch(url, {
         method: 'GET',
         headers: {
+          Authorization: `Bearer ${token}`,
           'Content-Type': 'application/json',
         }
       })
