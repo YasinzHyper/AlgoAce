@@ -71,3 +71,11 @@ test("the explanation panel asks the API with the signed-in user's token", async
   await expect(page.getByRole("button", { name: "Generate explanation" })).toHaveCount(0)
   await attachScreenshots(page, testInfo, "problem-explanation")
 })
+
+// These requests do reach the API, which turns them away before it looks the problem up.
+test("the explanation route refuses requests without a valid session", async ({ request }) => {
+  const url = `${API_URL}/api/problems/explain?problem_id=${seededRoadmap.weeks[0].problems[0]}`
+  expect((await request.get(url)).status()).toBe(422)
+  const rejected = await request.get(url, { headers: { Authorization: "Bearer not-a-token" } })
+  expect(rejected.status()).toBe(401)
+})

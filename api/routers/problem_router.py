@@ -92,7 +92,7 @@ async def get_catalog_problem(problem_id: int, user=Depends(get_current_user)):
 explanation_router = APIRouter()
 
 @explanation_router.get("")
-async def get_problem_explanation(problem_id: str = None):
+async def get_problem_explanation(problem_id: str = None, user=Depends(get_current_user)):
     if not problem_id:
         raise HTTPException(status_code=400, detail="problem_id query parameter is required")
         
