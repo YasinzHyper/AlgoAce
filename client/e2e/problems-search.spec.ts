@@ -43,6 +43,13 @@ function count(page: Page, shown: number, of: number) {
   return page.getByText(`${shown} of ${of}`, { exact: true })
 }
 
+// Picks `option` in the select that shows `current`. The difficulty and topic selects have no
+// label (a combobox takes no name from its text), so each is found by the value it shows.
+async function choose(page: Page, current: string, option: string) {
+  await page.getByRole("combobox").filter({ hasText: new RegExp(`^${current}$`) }).click()
+  await page.getByRole("option", { name: option, exact: true }).click()
+}
+
 test("the problems list searches and filters a week through the problem catalog", async ({ page }, testInfo) => {
   await signIn(page)
 
@@ -78,19 +85,16 @@ test("the problems list searches and filters a week through the problem catalog"
 
   // Filtering by difficulty: the seeded first week has easy problems only.
   let filtered = nextCatalogSearch(page, (p) => p.get("difficulty") === "medium")
-  await page.getByRole("combobox", { name: "All difficulties", exact: true }).click()
-  await page.getByRole("option", { name: "Medium", exact: true }).click()
+  await choose(page, "All difficulties", "Medium")
   await filtered
   await expect(page.getByText("No problems match your filters", { exact: true })).toBeVisible()
-  await page.getByRole("combobox", { name: "Medium", exact: true }).click()
-  await page.getByRole("option", { name: "Easy", exact: true }).click()
+  await choose(page, "Medium", "Easy")
   await expectProblems(page, week1.problems, week1.problems)
   await expect(count(page, week1.problems.length, week1.problems.length)).toBeVisible()
 
   // And by topic, with the difficulty still set.
   filtered = nextCatalogSearch(page, (p) => p.get("topic") === "hash table" && p.get("difficulty") === "easy")
-  await page.getByRole("combobox", { name: "All topics", exact: true }).click()
-  await page.getByRole("option", { name: "Hash Table", exact: true }).click()
+  await choose(page, "All topics", "Hash Table")
   await filtered
   // Two Sum (1) is the seeded first week's one problem with the topic Hash Table, and Longest
   // Substring Without Repeating Characters (3) the second week's.
@@ -98,8 +102,7 @@ test("the problems list searches and filters a week through the problem catalog"
   await expect(count(page, 1, week1.problems.length)).toBeVisible()
 
   // Another week keeps the filters: its one hash-table problem, of three.
-  await page.getByRole("combobox", { name: "Easy", exact: true }).click()
-  await page.getByRole("option", { name: "All difficulties", exact: true }).click()
+  await choose(page, "Easy", "All difficulties")
   filtered = nextCatalogSearch(
     page,
     (p) => p.get("topic") === "hash table" && p.getAll("ids").join(",") === week2.problems.join(","),
