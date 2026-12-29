@@ -13,7 +13,7 @@ interface ProblemDetail {
   difficulty: "Easy" | "Medium" | "Hard"
   related_topics: string[]
   companies: string[]
-  acceptance_rate: number
+  acceptance_rate: number | null
 }
 
 interface ProblemCardProps {
@@ -141,9 +141,11 @@ export default function ProblemCard({
           <Badge variant="outline" className={cn("font-medium", styles.badge)}>
             {problem.difficulty}
           </Badge>
-          <span className="text-xs text-muted-foreground">
-            {problem.acceptance_rate}% acceptance
-          </span>
+          {problem.acceptance_rate !== null && (
+            <span className="text-xs text-muted-foreground">
+              {problem.acceptance_rate}% acceptance
+            </span>
+          )}
         </div>
       </CardHeader>
       <CardContent className="space-y-4 pl-7">

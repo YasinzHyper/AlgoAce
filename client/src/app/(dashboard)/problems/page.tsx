@@ -3,6 +3,7 @@
 import { Suspense, useState, useEffect } from 'react'
 import { supabase } from '@/utils/supabase/client'
 import { API_BASE } from '@/utils/api'
+import { useProblemSearch } from '@/hooks/use-problem-catalog'
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
@@ -20,6 +21,7 @@ import Link from 'next/link'
 import {
   AlertTriangle,
   CheckCircle2,
+  Inbox,
   Loader2,
   Map,
   Search,
@@ -31,23 +33,17 @@ import {
 const LAST_ROADMAP_KEY = 'algoace:last-problems-roadmap'
 const LAST_WEEK_KEY = (roadmapId: number) => `algoace:last-problems-week:${roadmapId}`
 
-// Define interfaces for raw problem data and transformed problem details
-interface RawProblemData {
-  id: number
-  title: string
-  difficulty: 'Easy' | 'Medium' | 'Hard'
-  related_topics: string
-  companies: string
-  acceptance_rate: number
-}
+// How long the search box waits after the last keystroke before it searches.
+const SEARCH_DELAY_MS = 300
 
-interface ProblemDetail {
-  id: number
-  title: string
-  difficulty: 'Easy' | 'Medium' | 'Hard'
-  related_topics: string[]
-  companies: string[]
-  acceptance_rate: number
+// `value`, once it has stayed the same for `delayMs`.
+function useDebouncedValue<T>(value: T, delayMs: number): T {
+  const [debounced, setDebounced] = useState(value)
+  useEffect(() => {
+    const timer = setTimeout(() => setDebounced(value), delayMs)
+    return () => clearTimeout(timer)
+  }, [value, delayMs])
+  return debounced
 }
 
 interface Roadmap {
@@ -89,10 +85,9 @@ function ProblemsPageContent() {
   const [roadmaps, setRoadmaps] = useState<Roadmap[]>([])
   const [selectedRoadmap, setSelectedRoadmap] = useState<Roadmap | null>(null)
   const [tasks, setTasks] = useState<Task[]>([])
+  const [tasksLoading, setTasksLoading] = useState(true)
   const [currentWeek, setCurrentWeek] = useState(1)
   const [loading, setLoading] = useState(true)
-  const [problemDataset, setProblemDataset] = useState<RawProblemData[] | null>(null)
-  const [currentWeekProblems, setCurrentWeekProblems] = useState<ProblemDetail[]>([])
   const [searchQuery, setSearchQuery] = useState('')
   const [difficultyFilter, setDifficultyFilter] = useState<string>('all')
   const [topicFilter, setTopicFilter] = useState<string>('all')
@@ -159,27 +154,12 @@ function ProblemsPageContent() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  // Fetch problem dataset on mount
-  useEffect(() => {
-    const fetchProblemDataset = async () => {
-      try {
-        const response = await fetch('/leetcode-problems-dataset.json')
-        if (!response.ok) throw new Error('Failed to fetch problem dataset')
-        const data: RawProblemData[] = await response.json()
-        setProblemDataset(data)
-      } catch (error) {
-        const errorMessage = error instanceof Error ? error.message : 'An unknown error occurred'
-        toast.error('Error fetching problem dataset', { description: errorMessage })
-      }
-    }
-    fetchProblemDataset()
-  }, [])
-
   // Fetch tasks when roadmap changes
   useEffect(() => {
     if (!selectedRoadmap) return
 
     const fetchTasks = async () => {
+      setTasksLoading(true)
       try {
         const { data: sessionData } = await supabase.auth.getSession()
         if (!sessionData.session) throw new Error('Not authenticated')
@@ -194,6 +174,8 @@ function ProblemsPageContent() {
       } catch (error) {
         const errorMessage = error instanceof Error ? error.message : 'An unknown error occurred'
         toast.error('Error fetching tasks', { description: errorMessage })
+      } finally {
+        setTasksLoading(false)
       }
     }
     fetchTasks()
@@ -383,35 +365,18 @@ function ProblemsPageContent() {
     }
   }
 
-  // Update current week's problems when tasks or week changes
-  useEffect(() => {
-    if (!problemDataset || !tasks.length) return
-
-    const weekTask = tasks.find(task => task.week === currentWeek)
-    if (!weekTask) {
-      setCurrentWeekProblems([])
-      return
+  // The current week's problems that pass the search and the filters, from the API's problem
+  // catalog. Nothing is asked until the roadmap's tasks have loaded.
+  const weekTask = tasks.find(task => task.week === currentWeek)
+  const debouncedSearchQuery = useDebouncedValue(searchQuery, SEARCH_DELAY_MS)
+  const weekProblems = useProblemSearch(
+    selectedRoadmap && !tasksLoading ? weekTask?.lc_problem_ids ?? [] : null,
+    {
+      q: debouncedSearchQuery,
+      difficulty: difficultyFilter === 'all' ? '' : difficultyFilter,
+      topic: topicFilter === 'all' ? '' : topicFilter,
     }
-
-    const problemDetails = weekTask.lc_problem_ids
-      .map(id => problemDataset.find(p => p.id === id))
-      .filter((p): p is RawProblemData => p !== undefined)
-      .map(p => ({
-        ...p,
-        related_topics: p.related_topics ? p.related_topics.split(',').map(t => t.trim()) : [],
-        companies: p.companies ? p.companies.split(',').map(c => c.trim()) : [],
-      }))
-
-    setCurrentWeekProblems(problemDetails)
-  }, [tasks, currentWeek, problemDataset])
-
-  // Apply filters to current week's problems
-  const filteredProblems = currentWeekProblems.filter(problem => {
-    const matchesSearch = problem.title.toLowerCase().includes(searchQuery.toLowerCase())
-    const matchesDifficulty = difficultyFilter === 'all' || problem.difficulty.toLowerCase() === difficultyFilter.toLowerCase()
-    const matchesTopic = topicFilter === 'all' || problem.related_topics.some(t => t.toLowerCase() === topicFilter.toLowerCase())
-    return matchesSearch && matchesDifficulty && matchesTopic
-  })
+  )
 
   if (loading) {
     return (
@@ -444,11 +409,10 @@ function ProblemsPageContent() {
     )
   }
 
-  const weekTask = tasks.find(task => task.week === currentWeek)
   const otherTopics = weekTask ? weekTask.other_topics : []
   const weekProgress = weekTask ? progressByTask[weekTask.id] : undefined
   const weekCompletedCount = weekProgress?.completed_problem_count ?? 0
-  const weekTotalCount = weekProgress?.total_problem_count ?? currentWeekProblems.length
+  const weekTotalCount = weekProgress?.total_problem_count ?? weekProblems.data?.unfilteredTotal ?? 0
   const weekFeedback = weekTask ? feedbackByTask[weekTask.id] : undefined
   const weekFeedbackLoading = weekTask ? feedbackLoadingTaskId === weekTask.id : false
 
@@ -475,9 +439,11 @@ function ProblemsPageContent() {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2">
               <CardTitle>Week {currentWeek}</CardTitle>
-              <Badge variant="secondary">
-                {filteredProblems.length} of {currentWeekProblems.length}
-              </Badge>
+              {weekProblems.data && (
+                <Badge variant="secondary">
+                  {weekProblems.data.total} of {weekProblems.data.unfilteredTotal}
+                </Badge>
+              )}
               {weekTotalCount > 0 && (
                 <Badge
                   variant="outline"
@@ -526,9 +492,34 @@ function ProblemsPageContent() {
           </div>
         </CardHeader>
         <CardContent className="space-y-6">
-          {filteredProblems.length > 0 ? (
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-              {filteredProblems.map((problem) => (
+          {weekProblems.error ? (
+            <EmptyState
+              icon={AlertTriangle}
+              title="Couldn't load this week's problems"
+              description="Something went wrong while loading them. Try again in a moment."
+              action={
+                <Button variant="outline" onClick={weekProblems.refresh}>
+                  Try again
+                </Button>
+              }
+              className="border-0 bg-transparent p-8"
+            />
+          ) : !weekProblems.data ? (
+            <div
+              role="status"
+              aria-label="Loading this week's problems"
+              className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3"
+            >
+              {[1, 2, 3].map((i) => (
+                <Skeleton key={i} className="h-64 w-full rounded-xl" />
+              ))}
+            </div>
+          ) : weekProblems.data.problems.length > 0 ? (
+            <div
+              aria-busy={weekProblems.loading}
+              className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3"
+            >
+              {weekProblems.data.problems.map((problem) => (
                 <ProblemCard
                   key={problem.id}
                   problem={problem}
@@ -543,6 +534,13 @@ function ProblemsPageContent() {
                 />
               ))}
             </div>
+          ) : weekProblems.data.unfilteredTotal === 0 ? (
+            <EmptyState
+              icon={Inbox}
+              title="No problems this week"
+              description="This week of your roadmap has no problems to solve."
+              className="border-0 bg-transparent p-8"
+            />
           ) : (
             <EmptyState
               icon={SearchX}
