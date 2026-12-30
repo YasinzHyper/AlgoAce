@@ -66,7 +66,7 @@ const { data, loading, error, refresh, ...actions } = useThing(args)
 |---|---|---|
 | `/api/user` | `user_router.py` | Read/update the `public.users` profile row (goal, deadline, weekly_hours, current_knowledge). |
 | `/api/roadmap` | `roadmap_router.py` | CRUD roadmaps. `POST /generate` runs `RoadmapTool` (Gemini) → chooses problems with `services.problem_service.generate_recommendations()` → inserts `roadmaps` row → `save_recommendations()` populates `tasks` + bootstraps `progress` rows, and `discard_roadmap()` deletes the new roadmap again if that fails. |
-| `/api/problems` | `problem_router.py` | Per-roadmap/per-week task CRUD, re-recommend, and the AI explanation endpoint (hydrates the problem from the CSV, asks Gemini for an approach walkthrough). |
+| `/api/problems` | `problem_router.py` | Per-roadmap/per-week task CRUD, re-recommend, the problem catalog (`GET /catalog` searches the dataset, `GET /catalog/{problem_id}` reads one problem), and the AI explanation endpoint (hydrates the problem from the CSV, asks Gemini for an approach walkthrough). |
 | `/api/progress` | `progress_router.py` | Mark problems/topics complete (mirrors into `problem_completions`/`topic_completions` and refreshes streaks). Week-level and roadmap-level **AI feedback** generation. |
 | `/api/analytics` | `analytics_router.py` | `/summary` (heatmap, streak, topic mastery, difficulty mix), `/dashboard` (headline cards), `/roadmaps` + `/roadmap/{id}` (pace-vs-plan, strong/weak topics, last cached feedback). Home of `_compute_roadmap_progress()`, reused by the feedback + interview routers. |
 | `/api/challenges` | `challenge_router.py` | Generate timed problem-set sessions from weak topics, mark-solved, complete (difficulty-weighted score + time bonus, mirrors solves with `source='challenge'`), `/stats`, `/recommended`, `/leaderboard/`. |
@@ -152,7 +152,7 @@ When you need to find "where does X live?", follow the hook → router → table
 | Feature | Client hook | Client page(s) | API router | DB tables |
 |---|---|---|---|---|
 | Roadmap CRUD + graph | (inline fetch) | `app/(dashboard)/roadmap/**` | `roadmap_router.py` | `roadmaps`, `tasks`, `progress` |
-| Weekly problem board | (inline fetch) | `app/(dashboard)/problems/**` | `problem_router.py`, `progress_router.py` | `tasks`, `progress`, `problem_completions` |
+| Weekly problem board | `use-problem-catalog.ts` (the week's problems), otherwise inline fetch | `app/(dashboard)/problems/**` | `problem_router.py`, `progress_router.py` | `tasks`, `progress`, `problem_completions` |
 | AI Coach panel | `use-roadmap-progress.ts` | `roadmap/[id]` | `analytics_router.py`, `progress_router.py` | `roadmap_feedback` |
 | Dashboard overview | `use-dashboard.ts` | `dashboard/` | `analytics_router.py` | (aggregates) |
 | Analytics page | `use-analytics.ts`, `use-interview.ts` | `analytics/` | `analytics_router.py` | `problem_completions`, `topic_completions`, `user_streaks`, `interview_sessions` |

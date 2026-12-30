@@ -86,6 +86,7 @@ client/src/
 │   ├── use-dashboard.ts               #   GET /api/analytics/dashboard
 │   ├── use-analytics.ts               #   GET /api/analytics/summary
 │   ├── use-roadmap-progress.ts        #   Per-roadmap snapshot + AI Coach generate
+│   ├── use-problem-catalog.ts         #   GET /api/problems/catalog (the problems list's week)
 │   ├── use-challenges.ts              #   List/generate/stats + per-session controller
 │   ├── use-leaderboard.ts             #   GET /api/challenges/leaderboard/
 │   ├── use-interview.ts               #   Session CRUD, stats, token mint, complete
