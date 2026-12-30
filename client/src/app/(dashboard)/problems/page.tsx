@@ -3,7 +3,7 @@
 import { Suspense, useState, useEffect } from 'react'
 import { supabase } from '@/utils/supabase/client'
 import { API_BASE } from '@/utils/api'
-import { useProblemSearch } from '@/hooks/use-problem-catalog'
+import { MAX_QUERY_LENGTH, useProblemSearch } from '@/hooks/use-problem-catalog'
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
@@ -461,6 +461,7 @@ function ProblemsPageContent() {
                 placeholder="Search problems..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
+                maxLength={MAX_QUERY_LENGTH}
                 className="pl-9"
               />
             </div>

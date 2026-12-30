@@ -54,6 +54,9 @@ const NO_FILTERS: ProblemFilters = { q: "", difficulty: "", topic: "" }
 // The catalog route takes at most 100 ids a request, and returns at most 100 problems.
 const MAX_IDS = 100
 
+/** The longest title search (`q`) the catalog route takes; it refuses a longer one. */
+export const MAX_QUERY_LENGTH = 100
+
 function hasFilters(filters: ProblemFilters) {
   return Boolean(filters.q || filters.difficulty || filters.topic)
 }

@@ -80,6 +80,18 @@ test("the problems list searches and filters a week through the problem catalog"
   await expectProblems(page, week1.problems, [])
   await expect(count(page, 0, week1.problems.length)).toBeVisible()
   await attachScreenshots(page, testInfo, "problems-no-match")
+
+  // The box stops at the 100 characters the catalog takes, so a longer search still finds
+  // nothing instead of failing.
+  const longSearch = "a search longer than any title ".repeat(5)
+  const kept = longSearch.slice(0, 100)
+  const longSearched = nextCatalogSearch(page, (p) => p.get("q") === kept)
+  await search.fill(longSearch)
+  await expect(search).toHaveValue(kept)
+  expect((await (await longSearched).response())?.status()).toBe(200)
+  await expect(page.getByText("No problems match your filters", { exact: true })).toBeVisible()
+  await expect(page.getByText("Couldn't load this week's problems", { exact: true })).toHaveCount(0)
+  await expect(count(page, 0, week1.problems.length)).toBeVisible()
   await search.fill("")
   await expectProblems(page, week1.problems, week1.problems)
 
