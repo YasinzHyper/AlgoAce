@@ -91,7 +91,7 @@ The Playwright tests in `client/e2e/` drive the app in a browser the way a user 
 - **One API helper.** Hooks build URLs from `API_BASE` in `client/src/utils/api.ts` (`NEXT_PUBLIC_API_URL`, or `http://localhost:8000`) and send the Supabase session's access token as `Authorization: Bearer <token>`. `authedFetch` in `use-challenges.ts` shows the pattern. `client/src/lib/api.ts` is an unused duplicate (#32).
 - **Components.** Build on the shadcn/ui components in `client/src/components/ui` and the layout in `client/src/components/layout` and `client/src/components/sidebar`. No new UI library.
 - **Loading, empty and error states.** Every view that loads data shows all three, and works at phone width.
-- **Auth.** `client/src/middleware.ts` sends signed-out visitors to `/login` from every page except `/login`, `/signup` and `/auth/callback`. The browser uses Supabase for sign-in and the session only. It never queries a table: all data goes through the API.
+- **Auth.** `client/src/middleware.ts` sends signed-out visitors to `/login` from every page except `/login`, `/signup` and `/auth/callback`, and signed-in visitors from `/login` and `/signup` to the home page; `client/e2e/page-gate.spec.ts` checks both. The browser uses Supabase for sign-in and the session only. It never queries a table: all data goes through the API.
 
 ## Schema changes
 
