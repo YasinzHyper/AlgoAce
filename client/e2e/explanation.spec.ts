@@ -7,7 +7,7 @@ const API_URL = "http://127.0.0.1:8000"
 // A reply in the shape the explanation route returns, with the kinds of line the panel turns
 // into headings, list items and paragraphs, and text that looks like markup. The test answers
 // the page's request itself, so the request never reaches the API and no model is called.
-const markupLine = `Markup in a reply stays text: <img src=x onerror="window.explanationMarkupRan = true">`
+const markupLine = `Markup in a reply stays text: <img src=x onerror="window.markupRan = true">`
 const explanation = {
   problem_understanding: [
     "### Restating the problem",
