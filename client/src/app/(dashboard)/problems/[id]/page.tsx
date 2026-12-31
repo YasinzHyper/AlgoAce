@@ -13,6 +13,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Toaster, toast } from 'sonner'
 import { HelpModal } from "@/components/problems/help-modal"
+import { ExplanationText } from "@/components/problems/explanation-text"
 import { EmptyState } from "@/components/layout/empty-state"
 import {
   ArrowRight,
@@ -509,23 +510,7 @@ function ProblemDetailPageContent({ params }: PageProps) {
                   <div>
                     <h3 className="text-lg font-semibold mb-2">Problem Understanding</h3>
                     <div className="prose prose-sm max-w-none">
-                      <div dangerouslySetInnerHTML={{ 
-                        __html: explanation.problem_understanding
-                          .split('\n')
-                          .map(line => {
-                            if (line.startsWith('###')) {
-                              return `<h3 class="text-lg font-semibold mt-4 mb-2">${line.replace('###', '').trim()}</h3>`;
-                            } else if (line.startsWith('- ')) {
-                              return `<li class="ml-4">${line.replace('- ', '').trim()}</li>`;
-                            } else if (line.match(/^\d+\./)) {
-                              return `<li class="ml-4">${line.trim()}</li>`;
-                            } else if (line.trim()) {
-                              return `<p class="my-2">${line.trim()}</p>`;
-                            }
-                            return '';
-                          })
-                          .join('')
-                      }} />
+                      <ExplanationText text={explanation.problem_understanding} heading="h3" numberedItems />
                     </div>
                   </div>
                   <div>
@@ -535,23 +520,7 @@ function ProblemDetailPageContent({ params }: PageProps) {
                         explanation.approaches.map((approach, index) => (
                           <div key={index} className="bg-muted p-4 rounded-lg">
                             <div className="prose prose-sm max-w-none">
-                              <div dangerouslySetInnerHTML={{ 
-                                __html: approach.approach
-                                  .split('\n')
-                                  .map(line => {
-                                    if (line.startsWith('###')) {
-                                      return `<h4 class="text-md font-semibold mt-3 mb-2">${line.replace('###', '').trim()}</h4>`;
-                                    } else if (line.startsWith('- ')) {
-                                      return `<li class="ml-4">${line.replace('- ', '').trim()}</li>`;
-                                    } else if (line.match(/^\d+\./)) {
-                                      return `<li class="ml-4">${line.trim()}</li>`;
-                                    } else if (line.trim()) {
-                                      return `<p class="my-2">${line.trim()}</p>`;
-                                    }
-                                    return '';
-                                  })
-                                  .join('')
-                              }} />
+                              <ExplanationText text={approach.approach} heading="h4" numberedItems />
                             </div>
                             <div className="grid grid-cols-2 gap-4 text-sm mt-4">
                               <div>
@@ -573,59 +542,19 @@ function ProblemDetailPageContent({ params }: PageProps) {
                   <div>
                     <h3 className="text-lg font-semibold mb-2">Example Walkthrough</h3>
                     <div className="prose prose-sm max-w-none">
-                      <div dangerouslySetInnerHTML={{ 
-                        __html: explanation.example_walkthrough
-                          .split('\n')
-                          .map(line => {
-                            if (line.startsWith('###')) {
-                              return `<h4 class="text-md font-semibold mt-3 mb-2">${line.replace('###', '').trim()}</h4>`;
-                            } else if (line.startsWith('- ')) {
-                              return `<li class="ml-4">${line.replace('- ', '').trim()}</li>`;
-                            } else if (line.match(/^\d+\./)) {
-                              return `<li class="ml-4">${line.trim()}</li>`;
-                            } else if (line.trim()) {
-                              return `<p class="my-2">${line.trim()}</p>`;
-                            }
-                            return '';
-                          })
-                          .join('')
-                      }} />
+                      <ExplanationText text={explanation.example_walkthrough} heading="h4" numberedItems />
                     </div>
                   </div>
                   <div>
                     <h3 className="text-lg font-semibold mb-2">Edge Cases</h3>
                     <div className="prose prose-sm max-w-none">
-                      <div dangerouslySetInnerHTML={{ 
-                        __html: explanation.edge_cases
-                          .split('\n')
-                          .map(line => {
-                            if (line.startsWith('- ')) {
-                              return `<li class="ml-4">${line.replace('- ', '').trim()}</li>`;
-                            } else if (line.trim()) {
-                              return `<p class="my-2">${line.trim()}</p>`;
-                            }
-                            return '';
-                          })
-                          .join('')
-                      }} />
+                      <ExplanationText text={explanation.edge_cases} />
                     </div>
                   </div>
                   <div>
                     <h3 className="text-lg font-semibold mb-2">Tips</h3>
                     <div className="prose prose-sm max-w-none">
-                      <div dangerouslySetInnerHTML={{ 
-                        __html: explanation.tips
-                          .split('\n')
-                          .map(line => {
-                            if (line.startsWith('- ')) {
-                              return `<li class="ml-4">${line.replace('- ', '').trim()}</li>`;
-                            } else if (line.trim()) {
-                              return `<p class="my-2">${line.trim()}</p>`;
-                            }
-                            return '';
-                          })
-                          .join('')
-                      }} />
+                      <ExplanationText text={explanation.tips} />
                     </div>
                   </div>
                 </div>
