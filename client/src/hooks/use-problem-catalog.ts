@@ -16,6 +16,21 @@ export interface CatalogProblem {
   url: string | null
 }
 
+/** A problem as `GET /api/problems/catalog/{problem_id}` returns it: every field of the dataset. */
+export interface CatalogProblemDetail extends CatalogProblem {
+  description: string | null
+  frequency: number | null
+  likes: number | null
+  dislikes: number | null
+  rating: number | null
+  discuss_count: number | null
+  accepted: string | null
+  submissions: string | null
+  asked_by_faang: boolean
+  solution_link: string | null
+  similar_questions: string | null
+}
+
 interface CatalogPage {
   problems: CatalogProblem[]
   total: number
@@ -194,4 +209,84 @@ export function useProblemSearch(
   const message = error && error.idsKey === idsKey ? error.message : null
 
   return { data, loading, error: message, refresh }
+}
+
+interface UseCatalogProblemResult {
+  data: CatalogProblemDetail | null
+  loading: boolean
+  /** The catalog has no problem with this id, or the id is not a whole number. */
+  notFound: boolean
+  error: string | null
+  refresh: () => void
+}
+
+// One problem from the catalog, or null when the catalog has no problem with that id.
+async function fetchCatalogProblem(
+  id: string,
+  signal: AbortSignal
+): Promise<CatalogProblemDetail | null> {
+  const { data: sessionData } = await supabase.auth.getSession()
+  if (!sessionData.session) throw new Error("Not authenticated")
+  const token = sessionData.session.access_token
+
+  const res = await fetch(`${API_BASE}/api/problems/catalog/${id}`, {
+    headers: { Authorization: `Bearer ${token}` },
+    signal,
+  })
+  if (res.status === 404) return null
+  if (!res.ok) {
+    const body = await res.text()
+    throw new Error(body || `Request failed with status ${res.status}`)
+  }
+  const body: { problem: CatalogProblemDetail } = await res.json()
+  return body.problem
+}
+
+/**
+ * One problem with every field, from `GET /api/problems/catalog/{problem_id}`.
+ *
+ * `id` is the id as the page's address gives it. An id that is not a whole number is not
+ * asked for: it is not found, as is an id the catalog does not have. `loading` stays true
+ * until the problem with this id, its absence or an error is known, so a new id never shows
+ * the previous problem. `refresh` asks again after an error.
+ */
+export function useCatalogProblem(id: string): UseCatalogProblemResult {
+  const valid = /^\d+$/.test(id)
+  // What came back and what went wrong, each with the id it was asked for.
+  const [result, setResult] = useState<{ id: string; problem: CatalogProblemDetail | null } | null>(
+    null
+  )
+  const [error, setError] = useState<{ id: string; message: string } | null>(null)
+  const [attempt, setAttempt] = useState(0)
+
+  useEffect(() => {
+    if (!valid) return
+    const controller = new AbortController()
+    fetchCatalogProblem(id, controller.signal)
+      .then((problem) => {
+        if (controller.signal.aborted) return
+        setResult({ id, problem })
+        setError(null)
+      })
+      .catch((e) => {
+        if (controller.signal.aborted) return
+        setError({ id, message: e instanceof Error ? e.message : "Failed to load the problem" })
+      })
+    return () => controller.abort()
+  }, [id, valid, attempt])
+
+  const refresh = useCallback(() => {
+    setError(null)
+    setAttempt((n) => n + 1)
+  }, [])
+
+  const known = result !== null && result.id === id ? result : null
+  const message = error !== null && error.id === id ? error.message : null
+  return {
+    data: known?.problem ?? null,
+    loading: valid && known === null && message === null,
+    notFound: !valid || (known !== null && known.problem === null),
+    error: message,
+    refresh,
+  }
 }
