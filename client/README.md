@@ -79,7 +79,8 @@ client/src/
 │   ├── roadmap/                       # roadmap-card, roadmap-editor,
 │   │                                  #   roadmap-progress-panel (AI Coach)
 │   ├── problems/                      # ProblemCard, RoadmapSelector, WeekPagination,
-│   │                                  #   help-modal (AI explanation)
+│   │                                  #   help-modal (AI explanation),
+│   │                                  #   explanation-text (the explanation panel's text)
 │   └── practice/                      # leaderboard-card
 │
 ├── hooks/                             # Typed data layer — every backend call lives here
