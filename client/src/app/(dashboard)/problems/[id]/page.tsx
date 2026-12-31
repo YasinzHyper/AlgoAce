@@ -15,7 +15,9 @@ import { Toaster, toast } from 'sonner'
 import { HelpModal } from "@/components/problems/help-modal"
 import { ExplanationText } from "@/components/problems/explanation-text"
 import { EmptyState } from "@/components/layout/empty-state"
+import { type CatalogProblemDetail, useCatalogProblem } from "@/hooks/use-problem-catalog"
 import {
+  AlertTriangle,
   ArrowRight,
   Building2,
   Code2,
@@ -27,18 +29,6 @@ import {
 } from "lucide-react"
 import Link from "next/link"
 
-interface RawProblemData {
-  id: number
-  title: string
-  description: string
-  difficulty: 'Easy' | 'Medium' | 'Hard'
-  topics: string
-  companies: string
-  acceptance_rate: number
-  examples: string
-  constraints: string
-}
-
 interface ProblemDetail {
   id: number
   title: string
@@ -46,10 +36,28 @@ interface ProblemDetail {
   difficulty: 'Easy' | 'Medium' | 'Hard'
   topics: string[]
   companies: string[]
-  acceptance_rate: number
+  acceptance_rate: number | null
   examples: { input: string; output: string; explanation?: string }[]
   constraints: string[]
   url: string
+}
+
+// The page's view of a problem from the catalog. The topics, examples and constraints stay
+// empty and the LeetCode link is built from the title, as when the page read the client's copy
+// of the dataset, which has no fields of those names either.
+function toProblemDetail(problem: CatalogProblemDetail): ProblemDetail {
+  return {
+    id: problem.id,
+    title: problem.title,
+    description: problem.description ?? '',
+    difficulty: problem.difficulty,
+    topics: [],
+    companies: problem.companies,
+    acceptance_rate: problem.acceptance_rate,
+    examples: [],
+    constraints: [],
+    url: `https://leetcode.com/problems/${problem.title.toLowerCase().replace(/\s+/g, '-')}`,
+  }
 }
 
 interface Explanation {
@@ -74,10 +82,10 @@ function ProblemDetailPageContent({ params }: PageProps) {
   const taskIdParam = searchParams.get('task')
   const taskId = taskIdParam && /^\d+$/.test(taskIdParam) ? parseInt(taskIdParam) : null
 
-  const [problem, setProblem] = useState<ProblemDetail | null>(null)
+  const catalogProblem = useCatalogProblem(resolvedParams.id)
+  const problem = catalogProblem.data ? toProblemDetail(catalogProblem.data) : null
   const [isCompleted, setIsCompleted] = useState(false)
   const [completionPending, setCompletionPending] = useState(false)
-  const [loading, setLoading] = useState(true)
   const [activeTab, setActiveTab] = useState('description')
   const [explanation, setExplanation] = useState<Explanation | null>(null)
   const [explanationLoading, setExplanationLoading] = useState(false)
@@ -135,46 +143,6 @@ function ProblemDetailPageContent({ params }: PageProps) {
     }
   }
 
-  useEffect(() => {
-    const fetchProblem = async () => {
-      try {
-        const response = await fetch('/leetcode-problems-dataset.json')
-        if (!response.ok) throw new Error('Failed to fetch dataset')
-        
-        const problems: RawProblemData[] = await response.json()
-        console.log("Fetched problems (first 5):", problems.slice(0, 5)) // Log first few problems for debugging
-  
-        const problemIdStr = resolvedParams.id
-        if (!/^\d+$/.test(problemIdStr)) throw new Error('Invalid problem ID')
-        const problemId = parseInt(problemIdStr)
-        
-        // Use find to locate the problem by ID
-        const problemData = problems.find(p => p.id === problemId)
-        console.log("Problem data for ID", problemId, ":", problemData)
-        
-        // Check if problemData exists and matches the requested ID
-        if (!problemData || problemData.id !== problemId) {
-          throw new Error('Problem not found')
-        }
-  
-        setProblem({
-          ...problemData,
-          topics: problemData.topics ? problemData.topics.split(',').map(t => t.trim()) : [],
-          companies: problemData.companies ? problemData.companies.split(',').map(c => c.trim()) : [],
-          examples: problemData.examples ? JSON.parse(problemData.examples.replace(/'/g, '"')) : [],
-          constraints: problemData.constraints ? problemData.constraints.split('\n').filter(c => c.trim()) : [],
-          url: `https://leetcode.com/problems/${problemData.title.toLowerCase().replace(/\s+/g, '-')}`
-        })
-      } catch (error) {
-        const errorMessage = error instanceof Error ? error.message : 'An unknown error occurred'
-        toast.error('Error fetching problem', { description: errorMessage })
-      } finally {
-        setLoading(false)
-      }
-    }
-    fetchProblem()
-  }, [resolvedParams.id])
-
   const fetchExplanation = async () => {
     if (!problem) {
       console.error("No problem data available")
@@ -218,9 +186,9 @@ function ProblemDetailPageContent({ params }: PageProps) {
     }
   }
 
-  if (loading) {
+  if (catalogProblem.loading) {
     return (
-      <div className="space-y-6">
+      <div role="status" aria-label="Loading the problem" className="space-y-6">
         <div className="space-y-3">
           <Skeleton className="h-8 w-64" />
           <div className="flex gap-2">
@@ -235,12 +203,34 @@ function ProblemDetailPageContent({ params }: PageProps) {
     )
   }
 
-  if (!problem) {
+  if (catalogProblem.error) {
+    return (
+      <EmptyState
+        icon={AlertTriangle}
+        title="Couldn't load this problem"
+        description="Something went wrong while loading it. Try again in a moment."
+        action={
+          <div className="flex flex-wrap justify-center gap-3">
+            <Button variant="outline" onClick={catalogProblem.refresh}>
+              Try again
+            </Button>
+            <Button asChild variant="ghost">
+              <Link href="/problems">
+                Back to problems
+              </Link>
+            </Button>
+          </div>
+        }
+      />
+    )
+  }
+
+  if (catalogProblem.notFound || !problem) {
     return (
       <EmptyState
         icon={FileText}
         title="Problem not found"
-        description="This problem doesn't exist or failed to load."
+        description="There is no problem with this id."
         action={
           <Button asChild variant="outline">
             <Link href="/problems">
@@ -301,9 +291,11 @@ function ProblemDetailPageContent({ params }: PageProps) {
             <Badge variant="outline" className={getDifficultyBadgeClass(problem.difficulty)}>
               {problem.difficulty}
             </Badge>
-            <span className="text-sm text-muted-foreground">
-              Acceptance {problem.acceptance_rate}%
-            </span>
+            {problem.acceptance_rate !== null && (
+              <span className="text-sm text-muted-foreground">
+                Acceptance {problem.acceptance_rate}%
+              </span>
+            )}
             <span className="text-muted-foreground">·</span>
             <div className="flex flex-wrap gap-1.5">
               {problem.topics.slice(0, 4).map(topic => (

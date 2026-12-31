@@ -152,7 +152,7 @@ When you need to find "where does X live?", follow the hook → router → table
 | Feature | Client hook | Client page(s) | API router | DB tables |
 |---|---|---|---|---|
 | Roadmap CRUD + graph | (inline fetch) | `app/(dashboard)/roadmap/**` | `roadmap_router.py` | `roadmaps`, `tasks`, `progress` |
-| Weekly problem board | `use-problem-catalog.ts` (the week's problems), otherwise inline fetch | `app/(dashboard)/problems/**` | `problem_router.py`, `progress_router.py` | `tasks`, `progress`, `problem_completions` |
+| Weekly problem board | `use-problem-catalog.ts` (the week's problems, the problem page's problem), otherwise inline fetch | `app/(dashboard)/problems/**` | `problem_router.py`, `progress_router.py` | `tasks`, `progress`, `problem_completions` |
 | AI Coach panel | `use-roadmap-progress.ts` | `roadmap/[id]` | `analytics_router.py`, `progress_router.py` | `roadmap_feedback` |
 | Dashboard overview | `use-dashboard.ts` | `dashboard/` | `analytics_router.py` | (aggregates) |
 | Analytics page | `use-analytics.ts`, `use-interview.ts` | `analytics/` | `analytics_router.py` | `problem_completions`, `topic_completions`, `user_streaks`, `interview_sessions` |

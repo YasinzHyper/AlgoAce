@@ -24,9 +24,9 @@ function catalogUrl(params: [string, string | number][]) {
   return `${CATALOG}?${query}`
 }
 
-// The problems list uses the search route (problems-search.spec.ts) and no page uses the
-// single-problem route yet (#39 moves the pages onto the catalog one at a time), so these tests
-// call the API directly, with the token the signed-in client sends.
+// The problems list uses the search route (problems-search.spec.ts) and a problem's page the
+// single-problem route (problem-page.spec.ts). These tests call both routes directly, with the
+// token the signed-in client sends, to check what they answer, and without a valid token.
 test("the problem catalog searches and reads problems for a signed-in user", async ({ page, request }) => {
   await signIn(page)
   const roadmapRequest = page.waitForRequest(
