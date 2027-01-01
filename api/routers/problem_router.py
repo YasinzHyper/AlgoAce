@@ -320,8 +320,8 @@ router.include_router(explanation_router, prefix="/explain", tags=["explanation"
 @router.post("/recommend/{roadmap_id}")
 async def recommend_problems(roadmap_id: int, user=Depends(get_current_user)):
     try:
-        # Get roadmap data from database
-        roadmap_response = supabase.table("roadmaps").select("*").eq("id", roadmap_id).execute()
+        # Get the caller's roadmap from the database
+        roadmap_response = supabase.table("roadmaps").select("*").eq("id", roadmap_id).eq("user_id", user.user.id).execute()
         if not roadmap_response.data:
             raise HTTPException(status_code=404, detail="Roadmap not found")
         
@@ -340,6 +340,8 @@ async def recommend_problems(roadmap_id: int, user=Depends(get_current_user)):
         # Return the recommendations
         return {"recommendations": problems_per_week}
 
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error generating recommendations: {str(e)}")
 
