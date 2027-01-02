@@ -3,7 +3,8 @@
 // way the API writes them when it generates a roadmap (api/services/problem_service.py).
 // Each solved problem also gets the completion row the API records when a problem is marked
 // complete (_record_completion_event in api/routers/progress_router.py), and the cached streak
-// is refreshed the same way, so the analytics have something to show.
+// is refreshed the same way, so the analytics have something to show. The test user gets a
+// profile row in public.users too.
 // It also creates a second user with no data, for the challenge test: completing a challenge
 // records its solves, and the other tests count the first user's solves.
 // Run by e2e/run.sh, which passes the local stack's URL and service-role key. It refuses any
@@ -67,6 +68,16 @@ const [roadmap] = await call("POST", "/rest/v1/roadmaps", {
     weeks: plan.weeks.length,
   },
   roadmap_data: plan.weeks.map(({ week, DSA, Other }) => ({ week, DSA, Other })),
+})
+
+// The test user's profile row, which the profile routes (api/routers/user_router.py) read and
+// update. Nothing in the app creates one, so the seed does. It has no display name, so the
+// leaderboard names the user as it would without the row.
+await call("POST", "/rest/v1/users", {
+  id: user.id,
+  goal: plan.goal,
+  deadline: deadline.toISOString().slice(0, 10),
+  weekly_hours: plan.weekly_hours,
 })
 
 const tasks = await call(

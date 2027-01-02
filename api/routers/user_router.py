@@ -1,17 +1,25 @@
 # routers/user_router.py
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, Header, HTTPException
 
 from supabase_client import supabase
 from models.schema import UserData
 
 router = APIRouter()
 
-async def get_current_user(token: str):  # Same as above; consider a shared dependency
+async def get_current_user(authorization: str = Header(...)):
+    """Extract and validate Supabase token from Authorization header."""
     try:
+        if not authorization.startswith("Bearer "):
+            raise HTTPException(status_code=401, detail="Invalid authorization header")
+        token = authorization[len("Bearer "):]
         user = supabase.auth.get_user(token)
+        if not user:
+            raise HTTPException(status_code=401, detail="Invalid token")
         return user
-    except:
-        raise HTTPException(status_code=401, detail="Invalid token")
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=401, detail=f"Authentication failed: {str(e)}")
 
 @router.post("/update")
 async def update_user_data(user_data: UserData, user=Depends(get_current_user)):
